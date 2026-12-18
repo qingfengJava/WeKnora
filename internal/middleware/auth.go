@@ -51,6 +51,11 @@ var noAuthAPI = map[string][]string{
 	"/api/v1/auth/oidc/url":           {"GET"},
 	"/api/v1/auth/oidc/start":         {"GET"},
 	"/api/v1/auth/oidc/callback":      {"GET"},
+	// 飞书 SSO：浏览器从飞书授权页跳回时没有 WeKnora Bearer token，
+	// 身份由签名 state + HttpOnly nonce cookie 保证。
+	"/api/v1/auth/feishu/config":   {"GET"},
+	"/api/v1/auth/feishu/url":      {"GET"},
+	"/api/v1/auth/feishu/callback": {"GET"},
 	// MCP OAuth provider redirect: the third-party authorization server
 	// redirects the browser here without a WeKnora bearer token. The request
 	// is authenticated by the opaque, single-use `state` parameter instead.
@@ -276,6 +281,12 @@ func authenticateJWTUser(
 			c.Abort()
 			return false
 		}
+	}
+
+	// 平台冻结（phase 2）：被冻结空间拒绝一切业务请求；
+	// 身份自助、空间列表/切换与管理控制面豁免（允许离开与治理）。
+	if !isTenantFreezeExemptAPI(c.Request.URL.Path, c.Request.Method) && !ensureTenantActive(c, tenant) {
+		return false
 	}
 
 	// 解析当前空间内的角色 (issue #1303)
@@ -539,6 +550,10 @@ func attachAPIKeyAuthContext(
 		logger.Warnf(c.Request.Context(), "[auth] API key tenant lookup failed: tenant=%d err=%v", tenantID, err)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized: invalid API key"})
 		c.Abort()
+		return
+	}
+	// Platform freeze (phase 2): suspended workspaces reject API-key traffic.
+	if !ensureTenantActive(c, t) {
 		return
 	}
 

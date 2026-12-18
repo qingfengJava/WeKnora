@@ -109,6 +109,9 @@ const SourcedAnswerOutputPrompt = `Answer presentation:
 - If retrieved images directly help answer the question and the requested format supports ` +
 	`images, include relevant ones near the text they support. Do not include decorative or ` +
 	`unrelated images merely because they were retrieved. Honor text-only requests.
+- When you use a source passage that embeds images, you MUST include those images in the answer ` +
+	`with the exact Markdown image syntax and URL from the passage, at their original positions ` +
+	`beside the text they illustrate; never downgrade them to citations only.
 - Preserve the complete Markdown image syntax and URL exactly when reusing a source image. ` +
 	`Use ASCII half-width parentheses as ![alt](url); never invent, shorten, or replace its URL.
 - Before finishing, silently verify that the answer follows the requested format, supports ` +

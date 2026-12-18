@@ -531,6 +531,7 @@ import {
   type TenantInvitation,
 } from '@/api/tenant/invitations'
 import { docsUrl } from '@/utils/docsUrl'
+import { TENANT_ROLE_MATRIX, TENANT_ROLE_ORDER, tenantRoleIcon } from '@/config/tenantRoleMatrix'
 import {
   listAuditLog,
   type AuditLog,
@@ -685,56 +686,11 @@ const roleSelectPopupProps = {
   overlayClassName: 'tenant-members-role-select-popup',
 }
 
-// Static role-permissions matrix. The keys reference i18n strings under
-// `tenantMember.permissions.*` so each locale can rephrase per culture.
-// Keep this aligned with the design-doc §4.3 matrix and the actual
-// PR 2 enforcement; if a permission moves between roles, update both
-// sides in the same PR.
-type RolePerm = { key: string; has: boolean }
-const roleMatrixOrder: TenantRole[] = ['owner', 'admin', 'contributor', 'viewer']
-const roleMatrix: Record<TenantRole, RolePerm[]> = {
-  owner: [
-    { key: 'manageMembers', has: true },
-    { key: 'manageTenantConfig', has: true },
-    { key: 'manageInfra', has: true },
-    { key: 'createOwnKB', has: true },
-    { key: 'readAll', has: true },
-  ],
-  admin: [
-    { key: 'manageMembers', has: false },
-    { key: 'manageTenantConfig', has: false },
-    { key: 'manageInfra', has: true },
-    { key: 'createOwnKB', has: true },
-    { key: 'readAll', has: true },
-  ],
-  contributor: [
-    { key: 'manageMembers', has: false },
-    { key: 'manageTenantConfig', has: false },
-    { key: 'manageInfra', has: false },
-    { key: 'createOwnKB', has: true },
-    { key: 'readAll', has: true },
-  ],
-  viewer: [
-    { key: 'manageMembers', has: false },
-    { key: 'manageTenantConfig', has: false },
-    { key: 'manageInfra', has: false },
-    { key: 'createOwnKB', has: false },
-    { key: 'readAll', has: true },
-  ],
-}
-
-function roleMatrixIcon(role: TenantRole): string {
-  switch (role) {
-    case 'owner':
-      return 'user-vip-filled'
-    case 'admin':
-      return 'user-safety'
-    case 'contributor':
-      return 'edit'
-    default:
-      return 'browse'
-  }
-}
+// 角色能力矩阵与后台「前台权限」只读表共用同一份定义，
+// 键名对应 i18n 的 tenantMember.permissions.*，改能力口径时两处自动同步。
+const roleMatrixOrder = TENANT_ROLE_ORDER
+const roleMatrix = TENANT_ROLE_MATRIX
+const roleMatrixIcon = tenantRoleIcon
 
 const columns = computed(() => [
   { colKey: 'member', title: t('tenantMember.columns.member'), ellipsis: true, minWidth: 230 },

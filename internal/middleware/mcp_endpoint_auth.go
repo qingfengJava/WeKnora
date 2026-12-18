@@ -56,6 +56,10 @@ func MCPEndpointAuth(svc interfaces.MCPEndpointService, tenantSvc interfaces.Ten
 			c.Abort()
 			return
 		}
+		// Platform freeze (phase 2): suspended workspaces reject MCP traffic.
+		if !ensureTenantActive(c, tenant) {
+			return
+		}
 
 		scope := types.MCPEndpointScope(ep)
 		user := &types.User{

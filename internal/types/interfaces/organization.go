@@ -61,6 +61,9 @@ type OrganizationRepository interface {
 	Create(ctx context.Context, org *types.Organization) error
 	GetByID(ctx context.Context, id string) (*types.Organization, error)
 	GetByInviteCode(ctx context.Context, inviteCode string) (*types.Organization, error)
+	// GetByDepartmentID resolves an auto-provisioned department org;
+	// returns gorm.ErrRecordNotFound when the department has no org yet.
+	GetByDepartmentID(ctx context.Context, departmentID string) (*types.Organization, error)
 	ListByTenantID(ctx context.Context, tenantID uint64) ([]*types.Organization, error)
 	ListSearchable(ctx context.Context, query string, limit int) ([]*types.Organization, error)
 	Update(ctx context.Context, org *types.Organization) error

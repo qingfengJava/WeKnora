@@ -68,6 +68,10 @@ type RouterParams struct {
 	AuthHandler                  *handler.AuthHandler
 	InitializationHandler        *handler.InitializationHandler
 	SystemHandler                *handler.SystemHandler
+	AdminConsoleHandler          *handler.AdminConsoleHandler
+	PlatformAdminHandler         *handler.PlatformAdminHandler
+	FeishuAuthHandler            *handler.FeishuAuthHandler
+	PlatformRBACService          interfaces.PlatformRBACService
 	MCPServiceHandler            *handler.MCPServiceHandler
 	MCPCredentialsHandler        *handler.MCPCredentialsHandler
 	MCPOAuthHandler              *handler.MCPOAuthHandler
@@ -318,6 +322,10 @@ func NewRouter(params RouterParams) *gin.Engine {
 		params.SystemHandler.BindDeploymentCapabilities(deploymentCapabilitiesFromRouter(params))
 		RegisterSystemRoutes(v1, params.SystemHandler, rbacGuards)
 		RegisterSystemAdminRoutes(v1, params.SystemHandler, params.AuditLogHandler, rbacGuards)
+		RegisterAdminConsoleRoutes(v1, params.AdminConsoleHandler, rbacGuards)
+		// 飞书 SSO 与平台 RBAC 后台。前者是公开路由（无 JWT），后者按权限点守卫。
+		RegisterFeishuAuthRoutes(v1, params.FeishuAuthHandler)
+		RegisterPlatformAdminRoutes(v1, params.AdminConsoleHandler, params.PlatformAdminHandler, params.PlatformRBACService)
 		RegisterMCPServiceRoutes(v1, params.MCPServiceHandler, params.MCPCredentialsHandler, params.MCPOAuthHandler, rbacGuards)
 		RegisterWebSearchRoutes(v1, params.WebSearchHandler, rbacGuards)
 		RegisterWebSearchProviderRoutes(v1, params.WebSearchProviderHandler, params.WebSearchCredentialsHandler, rbacGuards)

@@ -1,0 +1,53 @@
+# =====================================================================
+# 独立部署覆盖文件（docker compose 默认自动加载）
+# 说明：
+#   - 项目名 weknora-v082 → 网络/卷前缀 weknora-v082_*（勿改，否则丢失数据卷关联）
+#   - 容器统一 weknora-* 小写命名（旧 weknora-pro 栈容器已清理）
+#   - neo4j 宿主端口改 7475/7688，避开常用默认端口
+# 其余端口（frontend/app/minio/langfuse）在 .env 中配置。
+# 注意：显式 -f docker-compose.dev.yml 的开发模式不会加载本文件；
+#       当前镜像版本 v0.9.1 需配合 -f docker-compose.v091.yml 使用。
+# =====================================================================
+name: weknora-v082
+
+services:
+  frontend:
+    container_name: weknora-frontend
+  app:
+    container_name: weknora-app
+  docreader:
+    container_name: weknora-docreader
+    # 本地开发：后端在宿主机运行，需要直连 docreader gRPC
+    ports: !override
+      - "127.0.0.1:50051:50051"
+  postgres:
+    container_name: weknora-postgres
+    # 本地开发：后端在宿主机运行，需要直连 PostgreSQL
+    ports: !override
+      - "127.0.0.1:5432:5432"
+  redis:
+    container_name: weknora-redis
+    # 本地开发：后端在宿主机运行，需要直连 Redis
+    ports: !override
+      - "127.0.0.1:6379:6379"
+  minio:
+    container_name: weknora-minio
+  neo4j:
+    container_name: weknora-neo4j
+    ports: !override
+      - "7475:7474"
+      - "7688:7687"
+    environment:
+      # 宿主端口与容器内不一致，修正 discovery 广播地址，宿主机 Neo4j Browser 才能直连
+      NEO4J_server_bolt_advertised__address: "localhost:7688"
+      NEO4J_server_http_advertised__address: "localhost:7475"
+  langfuse-db-init:
+    container_name: weknora-langfuse-db-init
+  langfuse-clickhouse:
+    container_name: weknora-langfuse-clickhouse
+  langfuse-minio:
+    container_name: weknora-langfuse-minio
+  langfuse-worker:
+    container_name: weknora-langfuse-worker
+  langfuse-web:
+    container_name: weknora-langfuse-web

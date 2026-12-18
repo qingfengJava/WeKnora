@@ -66,8 +66,13 @@ func checkAgentKBScopeShareable(
 }
 
 // canShareAnyKB mirrors the Admin branch of the KB share route guard; share
-// management is limited to full-access API keys.
+// management is limited to full-access API keys. The system-admin flag
+// (phase 3 S20, set only by RequireSystemAdmin) joins the exempt set so
+// console department grants can cover agents with "all" KB scope.
 func canShareAnyKB(ctx context.Context) bool {
+	if types.IsSystemAdminFromContext(ctx) {
+		return true
+	}
 	if scope, ok := types.TenantAPIKeyScopeFromContext(ctx); ok {
 		return scope.FullAccess
 	}

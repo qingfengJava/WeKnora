@@ -165,7 +165,9 @@ type AuthToken struct {
 
 // LoginRequest represents a login request
 type LoginRequest struct {
-	Email    string `json:"email"    binding:"required,email"`
+	// 登录凭据可以是邮箱或用户名，格式校验交给前端与服务端解析层，
+	// 这里只要求非空，避免 binding 的 email tag 拦掉用户名。
+	Email    string `json:"email"    binding:"required"`
 	Password string `json:"password" binding:"required,min=6"`
 }
 

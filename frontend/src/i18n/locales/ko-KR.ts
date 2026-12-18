@@ -7,6 +7,7 @@ import datasource from './ko-KR/datasource.ts'
 import model from './ko-KR/model.ts'
 import settings from './ko-KR/settings.ts'
 import system from './ko-KR/system.ts'
+import admin from './ko-KR/admin.ts'
 
 export default {
   ...common,
@@ -18,4 +19,5 @@ export default {
   ...model,
   ...settings,
   ...system,
+  ...admin,
 }

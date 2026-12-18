@@ -125,6 +125,10 @@
           <t-icon name="server" class="menu-icon" />
           <span>{{ $t('settings.navGroups.systemAdministration') }}</span>
         </div>
+        <div v-if="showAdminConsole" class="menu-item" @click="handleAdminConsole">
+          <t-icon name="control-platform" class="menu-icon" />
+          <span>{{ $t('admin.entry') }}</span>
+        </div>
         <div class="menu-divider"></div>
         <div class="menu-item" @click="openDocs">
           <t-icon name="help-circle" class="menu-icon" />
@@ -219,6 +223,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
+import { useAdminAccessStore } from '@/stores/adminAccess'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { logout as logoutApi } from '@/api/auth'
 import { useI18n } from 'vue-i18n'
@@ -240,7 +245,14 @@ const { t } = useI18n()
 const router = useRouter()
 const uiStore = useUIStore()
 const authStore = useAuthStore()
+const adminAccess = useAdminAccessStore()
 const { formatRole, roleIcon } = useRoleLabel()
+
+// 管理后台入口不再只对 is_system_admin 展示：平台运营/审计员同样需要进入。
+// 权限由 GET /admin/access 决定，服务端仍按权限点校验每个接口。
+const showAdminConsole = computed(
+  () => authStore.isSystemAdmin || adminAccess.hasConsoleAccess,
+)
 const { homeTenantId, isHomeTenantActive, isHomeTenant } = useHomeTenant()
 
 // 顶部用户卡片展示的空间名 / 当前角色：跟着 tenant 切换器实时变。
@@ -325,6 +337,22 @@ const handleSystemAdmin = () => {
   menuVisible.value = false
   uiStore.openSettings('system-global')
   router.push({ path: '/platform/settings', query: { section: 'system-global' } })
+}
+
+// 平台管理后台（跨租户治理视图），独立于业务工作台与设置弹窗。
+// 后台是整屏独立壳层，开在独立窗口里：工作台的当前页面、未提交的编辑状态
+// 都留在原窗口，治理完关掉后台窗口即可回来。命名窗口保证重复点击复用同一个窗口；
+// 浏览器拦截弹窗（返回 null）时退回同窗口跳转，入口不会失效。
+const ADMIN_CONSOLE_WINDOW_NAME = 'weknora-admin-console'
+
+const handleAdminConsole = () => {
+  menuVisible.value = false
+  const consoleWindow = window.open('/admin/overview', ADMIN_CONSOLE_WINDOW_NAME)
+  if (consoleWindow) {
+    consoleWindow.focus()
+    return
+  }
+  router.push('/admin')
 }
 
 // Hover-driven submenu controls. A small hide delay tolerates the pointer
@@ -570,6 +598,10 @@ const handleClickOutside = (e: MouseEvent) => {
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
   loadUserInfo()
+  if (authStore.isLoggedIn) {
+    // 每个会话最多一次；失败按“无平台权限”处理，不影响工作台。
+    adminAccess.load()
+  }
 })
 
 onUnmounted(() => {

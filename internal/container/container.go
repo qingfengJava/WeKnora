@@ -188,6 +188,9 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(repository.NewUserRepository))
 	must(container.Provide(repository.NewAuthTokenRepository))
 	must(container.Provide(repository.NewSystemSettingRepository))
+	// 飞书身份/通讯录镜像与平台级 RBAC。
+	must(container.Provide(repository.NewFeishuRepository))
+	must(container.Provide(repository.NewPlatformRBACRepository))
 	must(container.Provide(repository.NewModelCatalogRepository))
 	must(container.Provide(neo4jRepo.NewNeo4jRepository))
 	must(container.Provide(neo4jRepo.NewGraphSearchRepository))
@@ -290,6 +293,20 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewEvaluationService))
 	must(container.Provide(service.NewUserService))
 	must(container.Provide(service.NewSystemSettingService))
+	// 飞书 SSO（复用 UserService 的 JWT 签发）、通讯录同步与平台 RBAC。
+	must(container.Provide(service.NewFeishuAuthService))
+	must(container.Provide(func(
+		settings interfaces.SystemSettingService,
+		repo interfaces.FeishuRepository,
+		users interfaces.UserService,
+		orgRepo interfaces.OrganizationRepository,
+		db *gorm.DB,
+		audit interfaces.AuditLogService,
+	) interfaces.FeishuOrgSyncService {
+		return service.NewFeishuOrgSyncService(settings, repo, users, orgRepo, db, audit)
+	}))
+	must(container.Provide(service.NewFeishuSyncScheduler))
+	must(container.Provide(service.NewPlatformRBACService))
 	must(container.Provide(service.NewModelCatalogService))
 	must(container.Provide(func(
 		repo repository.TenantSandboxConfigRepository,
@@ -572,6 +589,9 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewDataSourceService))
 	must(container.Invoke(startDataSourceScheduler))
 	logger.Debugf(ctx, "[Container] Data source sync framework registered")
+
+	// Feishu roster sync scheduler (daily, configurable via system_settings).
+	must(container.Invoke(startFeishuSyncScheduler))
 	must(container.Invoke(startAuditLogRetention))
 	logger.Debugf(ctx, "[Container] Audit log retention runner registered")
 	must(container.Provide(service.NewHousekeepingService))
@@ -605,9 +625,11 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// pipeline Invokes above construct SessionService, which needs it.
 	must(container.Invoke(func(
 		p *service.SessionSandboxPinner, skills *service.TenantSkillService, a *sandboxalloc.Service,
+		audit interfaces.AuditLogService,
 	) {
 		p.WithPlacer(a)
 		skills.WithPlacer(a)
+		skills.WithAudit(audit)
 	}))
 	// Tombstones are allocation rows. Wire the cleaner only where a remote
 	// sandbox config can be resolved. Lite and host stay unwired, so a delete
@@ -722,6 +744,16 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewAuthHandler))
 	must(container.Provide(service.NewDocumentProgressService))
 	must(container.Provide(handler.NewSystemHandler))
+	// Platform admin console (cross-tenant governance, read-only v1).
+	must(container.Provide(service.NewAdminResourceService))
+	must(container.Provide(handler.NewAdminConsoleHandler))
+	// T+1 usage aggregation scheduler (phase 3 S18): daily counters for the
+	// governance pages, first start backfills the last 30 days.
+	must(container.Provide(service.NewUsageAggregationScheduler))
+	must(container.Invoke(startUsageAggregationScheduler))
+	// 飞书登录入口（公开路由）与平台后台写操作（按权限点守卫）。
+	must(container.Provide(handler.NewFeishuAuthHandler))
+	must(container.Provide(handler.NewPlatformAdminHandler))
 	// Dig resolves exact types; adapt the registered service to the handler's
 	// narrower SharedAgentLookup interface at the composition boundary.
 	must(container.Provide(func(
@@ -2272,6 +2304,45 @@ func startDataSourceScheduler(
 
 	cleaner.RegisterWithName("DataSourceScheduler", func() error {
 		scheduler.StopWithin(cleanupStepTimeout)
+		return nil
+	})
+}
+
+// startFeishuSyncScheduler starts the daily Feishu roster sync and registers
+// cleanup. Best-effort like the data source scheduler: a startup error is
+// logged, the console's manual "sync now" button still works.
+func startFeishuSyncScheduler(
+	scheduler *service.FeishuSyncScheduler,
+	cleaner interfaces.ResourceCleaner,
+) {
+	if scheduler == nil {
+		return
+	}
+	if err := scheduler.Start(context.Background()); err != nil {
+		logger.Warnf(context.Background(), "[Container] feishu sync scheduler start failed: %v", err)
+	}
+	cleaner.RegisterWithName("FeishuSyncScheduler", func() error {
+		scheduler.Stop()
+		return nil
+	})
+}
+
+// startUsageAggregationScheduler starts the T+1 usage counters and registers
+// cleanup. Best-effort like the feishu scheduler: a startup error is logged
+// and never fatal; governance pages simply show empty counters until the
+// next successful tick.
+func startUsageAggregationScheduler(
+	scheduler *service.UsageAggregationScheduler,
+	cleaner interfaces.ResourceCleaner,
+) {
+	if scheduler == nil {
+		return
+	}
+	if err := scheduler.Start(context.Background()); err != nil {
+		logger.Warnf(context.Background(), "[Container] usage aggregation scheduler start failed: %v", err)
+	}
+	cleaner.RegisterWithName("UsageAggregationScheduler", func() error {
+		scheduler.Stop()
 		return nil
 	})
 }

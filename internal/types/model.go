@@ -240,6 +240,11 @@ type Model struct {
 	DefaultFor []string `yaml:"-" json:"default_for,omitempty" gorm:"-"`
 	// Whether the model is a builtin model (visible to all tenants)
 	IsBuiltin bool `yaml:"is_builtin"  json:"is_builtin"  gorm:"default:false"`
+	// PlatformEnabled is the platform open switch for builtin models
+	// (phase 3 S17). Closed models disappear from tenant model pickers but
+	// keep serving existing references. Not YAML-managed: the loader upsert
+	// column list excludes it so reconciles never reset the switch.
+	PlatformEnabled bool `yaml:"-" json:"platform_enabled" gorm:"not null;default:true"`
 	// ManagedBy identifies which subsystem owns this row's lifecycle.
 	// Empty / "" = manually created (UI / API / hand-written SQL); the YAML
 	// builtin-models loader leaves these untouched.

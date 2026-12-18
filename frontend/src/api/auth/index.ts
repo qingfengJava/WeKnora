@@ -258,6 +258,50 @@ export async function getOIDCConfig(): Promise<OIDCConfigResponse> {
 }
 
 /**
+ * 飞书（企业身份）登录配置。enabled 为后端按“开关 + 凭据齐全”计算后的结果，
+ * 前端不做二次判断，避免两边口径漂移。
+ */
+export interface FeishuAuthConfigResponse {
+  success: boolean
+  enabled: boolean
+  provider_display_name?: string
+  region?: string
+  sync_enabled?: boolean
+  auto_provision?: boolean
+}
+
+/**
+ * 获取飞书登录配置
+ */
+export async function getFeishuAuthConfig(): Promise<FeishuAuthConfigResponse> {
+  try {
+    const response = await get('/api/v1/auth/feishu/config')
+    return response as unknown as FeishuAuthConfigResponse
+  } catch {
+    return { success: false, enabled: false }
+  }
+}
+
+/**
+ * 获取飞书授权跳转地址（state 由后端签名，浏览器通过 HttpOnly cookie 绑定）
+ */
+export async function getFeishuAuthorizationURL(
+  redirectURI: string,
+): Promise<OIDCAuthURLResponse> {
+  try {
+    const response = await get(
+      `/api/v1/auth/feishu/url?redirect_uri=${encodeURIComponent(redirectURI)}`,
+    )
+    return response as unknown as OIDCAuthURLResponse
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.message || '飞书登录暂不可用',
+    }
+  }
+}
+
+/**
  * 获取认证配置（仅返回前端渲染需要的公开字段，例如注册模式）。
  *
  * 后端通过 `auth.registration_mode` 控制是否允许自助注册：

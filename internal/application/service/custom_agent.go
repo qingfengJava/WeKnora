@@ -44,6 +44,7 @@ type customAgentService struct {
 	tagRepo        interfaces.KnowledgeTagRepository
 	knowledgeRepo  interfaces.KnowledgeRepository
 	agentShareRepo interfaces.AgentShareRepository
+	audit          interfaces.AuditLogService
 }
 
 // NewCustomAgentService creates a new custom agent service
@@ -56,6 +57,7 @@ func NewCustomAgentService(
 	tagRepo interfaces.KnowledgeTagRepository,
 	knowledgeRepo interfaces.KnowledgeRepository,
 	agentShareRepo interfaces.AgentShareRepository,
+	audit interfaces.AuditLogService,
 ) interfaces.CustomAgentService {
 	return &customAgentService{
 		repo:           repo,
@@ -66,6 +68,7 @@ func NewCustomAgentService(
 		tagRepo:        tagRepo,
 		knowledgeRepo:  knowledgeRepo,
 		agentShareRepo: agentShareRepo,
+		audit:          audit,
 	}
 }
 
@@ -121,6 +124,8 @@ func (s *customAgentService) CreateAgent(ctx context.Context, agent *types.Custo
 		return nil, err
 	}
 
+	recordAgentActivity(ctx, s.audit, agent.TenantID, agent.ID, types.AuditActionAgentCreated,
+		map[string]any{"name": agent.Name, "agent_mode": agent.Config.AgentMode})
 	logger.Infof(ctx, "Custom agent created successfully, ID: %s, name: %s", agent.ID, agent.Name)
 	return agent, nil
 }
@@ -323,6 +328,8 @@ func (s *customAgentService) UpdateAgent(
 		return nil, err
 	}
 
+	recordAgentActivity(ctx, s.audit, existingAgent.TenantID, existingAgent.ID, types.AuditActionAgentUpdated,
+		map[string]any{"name": existingAgent.Name})
 	logger.Infof(ctx, "Custom agent updated successfully, ID: %s", agent.ID)
 	return existingAgent, nil
 }
@@ -389,6 +396,8 @@ func (s *customAgentService) updateBuiltinAgent(ctx context.Context, agent *type
 			return nil, err
 		}
 
+		recordAgentActivity(ctx, s.audit, tenantID, agent.ID, types.AuditActionAgentUpdated,
+			map[string]any{"name": existingAgent.Name, "builtin": true})
 		logger.Infof(ctx, "Built-in agent config updated successfully, ID: %s", agent.ID)
 		types.ApplyBuiltinAgentLocalization(ctx, existingAgent)
 		return existingAgent, nil
@@ -421,6 +430,8 @@ func (s *customAgentService) updateBuiltinAgent(ctx context.Context, agent *type
 		return nil, err
 	}
 
+	recordAgentActivity(ctx, s.audit, tenantID, agent.ID, types.AuditActionAgentUpdated,
+		map[string]any{"name": newAgent.Name, "builtin": true, "customized": true})
 	logger.Infof(ctx, "Built-in agent config record created successfully, ID: %s", agent.ID)
 	types.ApplyBuiltinAgentLocalization(ctx, newAgent)
 	return newAgent, nil
@@ -467,6 +478,8 @@ func (s *customAgentService) DeleteAgent(ctx context.Context, id string) error {
 		return err
 	}
 
+	recordAgentActivity(ctx, s.audit, tenantID, id, types.AuditActionAgentDeleted,
+		map[string]any{"name": existingAgent.Name})
 	logger.Infof(ctx, "Custom agent deleted successfully, ID: %s", id)
 	return nil
 }
@@ -522,6 +535,8 @@ func (s *customAgentService) CopyAgent(ctx context.Context, id string) (*types.C
 		return nil, err
 	}
 
+	recordAgentActivity(ctx, s.audit, tenantID, newAgent.ID, types.AuditActionAgentCopied,
+		map[string]any{"name": newAgent.Name, "source_agent_id": id})
 	logger.Infof(ctx, "Agent copied successfully, source ID: %s, new ID: %s", id, newAgent.ID)
 	return newAgent, nil
 }

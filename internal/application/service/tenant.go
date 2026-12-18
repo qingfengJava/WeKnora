@@ -51,6 +51,11 @@ func (s *tenantService) CreateTenant(ctx context.Context, tenant *types.Tenant) 
 	// New tenants do not receive an API key by default. Integrations create
 	// keys explicitly through tenant_api_keys.
 	tenant.Status = "active"
+	// Registration / OIDC provisioning create personal workspaces; the
+	// self-service and catalog create paths override to shared explicitly.
+	if tenant.Category == "" {
+		tenant.Category = types.TenantCategoryPersonal
+	}
 	tenant.CreatedAt = time.Now()
 	tenant.UpdatedAt = time.Now()
 	// All creation paths, including registration and OIDC provisioning, must

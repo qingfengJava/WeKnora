@@ -226,6 +226,84 @@ const router = createRouter({
         },
       ],
     },
+    // Platform admin console — independent top-level area for platform
+    // operators. Entry is gated by platform permissions (loaded by
+    // AdminLayout via GET /api/v1/admin/access), not by is_system_admin:
+    // a platform_operator/auditor must be able to work here too. The server
+    // still enforces every permission point on each /api/v1/admin route.
+    {
+      path: '/admin',
+      component: () => import('../views/admin/AdminLayout.vue'),
+      meta: { requiresAuth: true, requiresInit: true, requiresTenant: false },
+      children: [
+        { path: '', redirect: '/admin/overview' },
+        {
+          path: 'overview',
+          name: 'adminOverview',
+          component: () => import('../views/admin/AdminOverview.vue'),
+        },
+        {
+          path: 'users',
+          name: 'adminUsers',
+          component: () => import('../views/admin/AdminUsers.vue'),
+        },
+        {
+          path: 'roles',
+          name: 'adminRoles',
+          component: () => import('../views/admin/AdminRoles.vue'),
+        },
+        {
+          path: 'feishu',
+          name: 'adminFeishu',
+          component: () => import('../views/admin/AdminFeishu.vue'),
+        },
+        {
+          // 资源治理页已拆分下线（phase 3 D12），旧路由重定向到知识库治理。
+          path: 'resources',
+          redirect: '/admin/knowledge-bases',
+        },
+        {
+          path: 'agents',
+          name: 'adminAgents',
+          component: () => import('../views/admin/AdminAgents.vue'),
+        },
+        {
+          path: 'bindings',
+          name: 'adminBindings',
+          component: () => import('../views/admin/AdminBindings.vue'),
+        },
+        {
+          path: 'channels',
+          name: 'adminChannels',
+          component: () => import('../views/admin/AdminChannels.vue'),
+        },
+        {
+          path: 'models',
+          name: 'adminModels',
+          component: () => import('../views/admin/AdminModels.vue'),
+        },
+        {
+          path: 'knowledge-bases',
+          name: 'adminKnowledgeBases',
+          component: () => import('../views/admin/AdminKnowledgeBases.vue'),
+        },
+        {
+          path: 'audit',
+          name: 'adminAudit',
+          component: () => import('../views/admin/AdminAudit.vue'),
+        },
+        {
+          path: 'tenants',
+          name: 'adminTenants',
+          component: () => import('../views/admin/AdminTenants.vue'),
+        },
+        {
+          path: 'settings',
+          name: 'adminSettings',
+          component: () => import('../views/admin/AdminSettings.vue'),
+        },
+      ],
+    },
     // Dev-only markdown rendering test page
     ...(import.meta.env.DEV ? [{
       path: '/platform/dev/markdown',

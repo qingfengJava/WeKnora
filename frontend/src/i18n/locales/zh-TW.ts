@@ -7,6 +7,7 @@ import datasource from './zh-TW/datasource.ts'
 import model from './zh-TW/model.ts'
 import settings from './zh-TW/settings.ts'
 import system from './zh-TW/system.ts'
+import admin from './zh-TW/admin.ts'
 
 export default {
   ...common,
@@ -18,4 +19,5 @@ export default {
   ...model,
   ...settings,
   ...system,
+  ...admin,
 }

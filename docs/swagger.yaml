@@ -62,6 +62,449 @@ definitions:
     - CapWiki
     - CapGraph
     - CapFAQ
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentBindings:
+    properties:
+      agent_id:
+        type: string
+      agent_name:
+        type: string
+      kb_selection_mode:
+        type: string
+      knowledge_bases:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminScopedKB'
+        type: array
+      shares:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminOrgShare'
+        type: array
+      skills:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminScopedSkill'
+        type: array
+      source:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentDetail:
+    properties:
+      bindings:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentBindings'
+      item:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernanceItem'
+      system_prompt:
+        type: string
+      usage_trend:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.UsagePoint'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernanceItem:
+    properties:
+      agent_mode:
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      creator_id:
+        type: string
+      creator_name:
+        type: string
+      departments:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag'
+        type: array
+      id:
+        type: string
+      is_builtin:
+        type: boolean
+      kb_count:
+        type: integer
+      kb_selection_mode:
+        type: string
+      model_id:
+        type: string
+      model_name:
+        type: string
+      name:
+        type: string
+      skill_count:
+        type: integer
+      source:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+      updated_at:
+        type: string
+      usage_30d:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.UsageTotals'
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernancePage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernanceItem'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      summary:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernanceSummary'
+      total:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernanceSummary:
+    properties:
+      enterprise_count:
+        type: integer
+      personal_count:
+        type: integer
+      session_count_30d:
+        type: integer
+      skill_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminAgentRef:
+    properties:
+      agent_id:
+        type: string
+      agent_name:
+        type: string
+      binding:
+        type: string
+      mention_only:
+        type: boolean
+      source:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminBindingRepair:
+    properties:
+      agent_id:
+        type: string
+      dry_run:
+        type: boolean
+      removed_kb_ids:
+        items:
+          type: string
+        type: array
+      removed_skill_names:
+        items:
+          type: string
+        type: array
+      tenant_id:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminChannelItem:
+    properties:
+      agent_id:
+        type: string
+      created_at:
+        type: string
+      enabled:
+        type: boolean
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+      token_hint:
+        type: string
+      tool_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminChannels:
+    properties:
+      embed:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminChannelItem'
+        type: array
+      mcp:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminChannelItem'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag:
+    properties:
+      department_id:
+        type: string
+      name:
+        type: string
+      organization_id:
+        type: string
+      permission:
+        type: string
+      share_id:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminDeptOrg:
+    properties:
+      agent_share_count:
+        type: integer
+      department_id:
+        type: string
+      department_path:
+        type: string
+      kb_share_count:
+        type: integer
+      member_count:
+        type: integer
+      name:
+        type: string
+      organization_id:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminDeptUsageRank:
+    properties:
+      department_id:
+        type: string
+      name:
+        type: string
+      session_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminIndirectExposure:
+    properties:
+      agent_id:
+        type: string
+      agent_name:
+        type: string
+      covers_future_kb:
+        type: boolean
+      organization_id:
+        type: string
+      organization_name:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminKBBindings:
+    properties:
+      direct_shares:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminOrgShare'
+        type: array
+      id:
+        type: string
+      indirect_exposure:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminIndirectExposure'
+        type: array
+      name:
+        type: string
+      referencing_agents:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentRef'
+        type: array
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminKBDetail:
+    properties:
+      bindings:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBBindings'
+      item:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernanceItem'
+      usage_trend:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.UsagePoint'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernanceItem:
+    properties:
+      agent_count:
+        type: integer
+      category:
+        type: string
+      created_at:
+        type: string
+      creator_id:
+        type: string
+      creator_name:
+        type: string
+      departments:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag'
+        type: array
+      id:
+        type: string
+      knowledge_count:
+        type: integer
+      name:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+      usage_30d:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.UsageTotals'
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernancePage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernanceItem'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      summary:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernanceSummary'
+      total:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernanceSummary:
+    properties:
+      enterprise_count:
+        type: integer
+      knowledge_count:
+        type: integer
+      personal_count:
+        type: integer
+      reference_count_30d:
+        type: integer
+      shared_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminModelItem:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+      is_builtin:
+        type: boolean
+      managed_by:
+        type: string
+      name:
+        type: string
+      platform_enabled:
+        type: boolean
+      source:
+        type: string
+      status:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+      type:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminModelsInventory:
+    properties:
+      personal:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelItem'
+        type: array
+      platform:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelItem'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminOrgShare:
+    properties:
+      organization_id:
+        type: string
+      organization_name:
+        type: string
+      permission:
+        type: string
+      share_id:
+        type: string
+      shared_by_user_id:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminOverview:
+    properties:
+      agent_count:
+        type: integer
+      dept_usage_top5:
+        description: |-
+          Phase 3 S20 dashboard extras (best-effort, zero when the source
+          tables are absent): department usage ranking + anomaly side panel.
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptUsageRank'
+        type: array
+      invalid_binding_count:
+        type: integer
+      kb_count:
+        type: integer
+      resigned_active_count:
+        type: integer
+      skill_count:
+        type: integer
+      storage_used_bytes:
+        type: integer
+      tenant_count:
+        type: integer
+      usage_messages_30d:
+        type: integer
+      usage_sessions_30d:
+        type: integer
+      usage_tokens_30d:
+        type: integer
+      user_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminPage:
+    properties:
+      items: {}
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminScopedKB:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+      tenant_id:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminScopedSkill:
+    properties:
+      enabled:
+        type: boolean
+      missing:
+        type: boolean
+      name:
+        type: string
+      status:
+        type: string
+      version:
+        type: string
+    type: object
   github_com_Tencent_WeKnora_internal_application_service.CatalogProviderView:
     properties:
       api:
@@ -411,6 +854,30 @@ definitions:
     properties:
       version:
         type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.UsagePoint:
+    properties:
+      date:
+        type: string
+      message_count:
+        type: integer
+      reference_count:
+        type: integer
+      session_count:
+        type: integer
+      token_count:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.UsageTotals:
+    properties:
+      message_count:
+        type: integer
+      reference_count:
+        type: integer
+      session_count:
+        type: integer
+      token_count:
+        type: integer
     type: object
   github_com_Tencent_WeKnora_internal_application_service.WikiLintIssue:
     properties:
@@ -1765,6 +2232,15 @@ definitions:
     - opensearch.index_deleted
     - opensearch.reindex_executed
     - system.setting_changed
+    - agent.created
+    - agent.updated
+    - agent.deleted
+    - agent.copied
+    - skill.install_requested
+    - skill.install_succeeded
+    - skill.install_failed
+    - skill.remove_requested
+    - skill.removed
     - system.admin_promoted
     - system.admin_revoked
     - system.user_password_reset
@@ -1810,6 +2286,28 @@ definitions:
     - faq.import_started
     - faq.import_completed
     - faq.import_failed
+    - tenant.suspended
+    - tenant.resumed
+    - tenant.quota_changed
+    - agent.share_removed
+    - share.revoked_kb
+    - share.revoked_agent
+    - binding.repaired
+    - channel.disabled
+    - channel.enabled
+    - audit.exported
+    - space.enterprise_created
+    - space.maintainer_assigned
+    - space.category_changed
+    - dept_org.provisioned
+    - dept_org.members_synced
+    - model.opened
+    - model.closed
+    - model.platform_created
+    - model.platform_updated
+    - usage.backfilled
+    - kb.dept_granted
+    - agent.dept_granted
     type: string
     x-enum-varnames:
     - AuditActionMemorySubjectsListed
@@ -1835,6 +2333,15 @@ definitions:
     - AuditActionOpenSearchIndexDeleted
     - AuditActionOpenSearchReindexExecuted
     - AuditActionSystemSettingChanged
+    - AuditActionAgentCreated
+    - AuditActionAgentUpdated
+    - AuditActionAgentDeleted
+    - AuditActionAgentCopied
+    - AuditActionSkillInstallRequested
+    - AuditActionSkillInstallSucceeded
+    - AuditActionSkillInstallFailed
+    - AuditActionSkillRemoveRequested
+    - AuditActionSkillRemoved
     - AuditActionSystemAdminPromoted
     - AuditActionSystemAdminRevoked
     - AuditActionSystemUserPasswordReset
@@ -1880,6 +2387,28 @@ definitions:
     - AuditActionFAQImportStarted
     - AuditActionFAQImportCompleted
     - AuditActionFAQImportFailed
+    - AuditActionTenantSuspended
+    - AuditActionTenantResumed
+    - AuditActionTenantQuotaChanged
+    - AuditActionAgentShareRemoved
+    - AuditActionShareRevokedKB
+    - AuditActionShareRevokedAgent
+    - AuditActionBindingRepaired
+    - AuditActionChannelDisabled
+    - AuditActionChannelEnabled
+    - AuditActionAuditExported
+    - AuditActionSpaceEnterpriseCreated
+    - AuditActionSpaceMaintainerAssigned
+    - AuditActionSpaceCategoryChanged
+    - AuditActionDeptOrgProvisioned
+    - AuditActionDeptOrgMembersSynced
+    - AuditActionModelOpened
+    - AuditActionModelClosed
+    - AuditActionModelPlatformCreated
+    - AuditActionModelPlatformUpdated
+    - AuditActionUsageBackfilled
+    - AuditActionKBDeptGranted
+    - AuditActionAgentDeptGranted
   github_com_Tencent_WeKnora_internal_types.AuditLog:
     properties:
       action:
@@ -5670,6 +6199,9 @@ definitions:
   github_com_Tencent_WeKnora_internal_types.LoginRequest:
     properties:
       email:
+        description: |-
+          登录凭据可以是邮箱或用户名，格式校验交给前端与服务端解析层，
+          这里只要求非空，避免 binding 的 email tag 拦掉用户名。
         type: string
       password:
         minLength: 6
@@ -6570,6 +7102,85 @@ definitions:
       use_ssl:
         type: boolean
     type: object
+  github_com_Tencent_WeKnora_internal_types.Model:
+    properties:
+      created_at:
+        description: Creation time of the model
+        type: string
+      default_for:
+        description: |-
+          DefaultFor lists workspace default purposes (model types or "Utility").
+          It is projected by ListModels, never stored; a vision-capable chat model
+          can be the vision default independently of the chat default.
+        items:
+          type: string
+        type: array
+      deleted_at:
+        allOf:
+        - $ref: '#/definitions/gorm.DeletedAt'
+        description: Deletion time of the model
+      description:
+        description: Description of the model
+        type: string
+      display_name:
+        description: Optional user-facing display name. Runtime calls still use Name.
+        type: string
+      id:
+        description: |-
+          Unique identifier of the model. The actual DB schema width is
+          varchar(64) on both PostgreSQL and SQLite (see ModelIDMaxLen);
+          GORM's struct tag is documented to match so AutoMigrate paths
+          produce the same shape.
+        type: string
+      is_builtin:
+        description: Whether the model is a builtin model (visible to all tenants)
+        type: boolean
+      is_default:
+        description: Whether the model is the default model
+        type: boolean
+      managed_by:
+        description: |-
+          ManagedBy identifies which subsystem owns this row's lifecycle.
+          Empty / "" = manually created (UI / API / hand-written SQL); the YAML
+          builtin-models loader leaves these untouched.
+          "yaml" = declared in config/builtin_models.yaml; on every startup the
+          loader UPSERTs the YAML set and soft-deletes YAML-managed rows whose
+          id is no longer present in the file. Future origins (e.g. "helm",
+          "operator") can claim their own slice without interfering.
+        type: string
+      name:
+        description: Name of the model
+        type: string
+      parameters:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.ModelParameters'
+        description: Model parameters in JSON format
+      platform_enabled:
+        description: |-
+          PlatformEnabled is the platform open switch for builtin models
+          (phase 3 S17). Closed models disappear from tenant model pickers but
+          keep serving existing references. Not YAML-managed: the loader upsert
+          column list excludes it so reconciles never reset the switch.
+        type: boolean
+      source:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.ModelSource'
+        description: Source of the model
+      status:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.ModelStatus'
+        description: 'Model status, default: active, possible: downloading, download_failed'
+      tenant_id:
+        description: Workspace ID
+        type: integer
+      type:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.ModelType'
+        description: Type of the model
+      updated_at:
+        description: Last updated time of the model
+        type: string
+    type: object
   github_com_Tencent_WeKnora_internal_types.ModelParameters:
     properties:
       api_key:
@@ -6875,6 +7486,11 @@ definitions:
         allOf:
         - $ref: '#/definitions/gorm.DeletedAt'
         description: Deletion time (soft delete)
+      department_id:
+        description: |-
+          DepartmentID marks an auto-provisioned department collaboration org
+          (Feishu roster sync owns its membership); empty for manual orgs.
+        type: string
       description:
         description: Description of the organization
         type: string
@@ -9041,6 +9657,9 @@ definitions:
           assistant'
       business:
         description: Business
+        type: string
+      category:
+        description: 'Category is the governance class: personal / shared / enterprise.'
         type: string
       chat_history_config:
         allOf:
@@ -14124,6 +14743,106 @@ definitions:
         x-agent: true
     required:
     - similar_questions
+    type: object
+  internal_handler.adminAgentDeptShareRequest:
+    properties:
+      organization_id:
+        type: string
+      reason:
+        type: string
+    required:
+    - organization_id
+    - reason
+    type: object
+  internal_handler.adminCategoryRequest:
+    properties:
+      category:
+        type: string
+      reason:
+        type: string
+    required:
+    - category
+    - reason
+    type: object
+  internal_handler.adminChannelToggleRequest:
+    properties:
+      enabled:
+        type: boolean
+      reason:
+        type: string
+    required:
+    - reason
+    type: object
+  internal_handler.adminEnterpriseSpaceRequest:
+    properties:
+      name:
+        type: string
+      reason:
+        type: string
+    required:
+    - name
+    - reason
+    type: object
+  internal_handler.adminKBDeptShareRequest:
+    properties:
+      organization_id:
+        type: string
+      permission:
+        type: string
+      reason:
+        type: string
+    required:
+    - organization_id
+    - permission
+    - reason
+    type: object
+  internal_handler.adminMaintainersRequest:
+    properties:
+      reason:
+        type: string
+      user_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reason
+    - user_ids
+    type: object
+  internal_handler.adminModelOpenRequest:
+    properties:
+      enabled:
+        type: boolean
+      reason:
+        type: string
+    required:
+    - reason
+    type: object
+  internal_handler.adminPlatformModelRequest:
+    properties:
+      model:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.Model'
+      reason:
+        type: string
+    required:
+    - reason
+    type: object
+  internal_handler.adminQuotaRequest:
+    properties:
+      quota_bytes:
+        type: integer
+      reason:
+        type: string
+    required:
+    - quota_bytes
+    - reason
+    type: object
+  internal_handler.adminReasonRequest:
+    properties:
+      reason:
+        type: string
+    required:
+    - reason
     type: object
   internal_handler.apiPrincipalConfigRequest:
     properties:
@@ -28694,6 +29413,97 @@ paths:
       summary: List allowed storage provider types
       tags:
       - StorageBackend
+  /system/admin/agents:
+    get:
+      parameters:
+      - description: Workspace filter
+        in: query
+        name: tenant_id
+        type: integer
+      - description: personal / shared / enterprise
+        in: query
+        name: category
+        type: string
+      - description: Feishu department ID filter
+        in: query
+        name: department_id
+        type: string
+      - description: Name search
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentGovernancePage'
+      security:
+      - Bearer: []
+      summary: 'Agent governance list: attribution, department grants, bindings, 30-day
+        usage'
+      tags:
+      - Admin Console
+  /system/admin/agents/{id}:
+    get:
+      parameters:
+      - description: Agent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Owning workspace (composite key)
+        in: query
+        name: tenant_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentDetail'
+      security:
+      - Bearer: []
+      summary: 'Agent governance drawer: row + bindings + usage trend + prompt'
+      tags:
+      - Admin Console
+  /system/admin/agents/{id}/dept-share:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Owning workspace (composite key)
+        in: query
+        name: tenant_id
+        required: true
+        type: integer
+      - description: Department org + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminAgentDeptShareRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Grant an enterprise agent to a department org (read-only), reason required
+      tags:
+      - Admin Console
   /system/admin/api-keys:
     get:
       description: Lists non-workspace API keys. Full tokens are always masked. Human
@@ -28809,6 +29619,285 @@ paths:
       summary: 获取平台审计日志
       tags:
       - 审计日志
+  /system/admin/audit-log/all:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminPage'
+      security:
+      - Bearer: []
+      summary: Cross-tenant audit center (system admin)
+      tags:
+      - Admin Console
+  /system/admin/audit-log/export:
+    get:
+      parameters:
+      - description: Tenant filter
+        in: query
+        name: tenant_id
+        type: integer
+      - description: Action filter
+        in: query
+        name: action
+        type: string
+      - description: Outcome filter
+        in: query
+        name: outcome
+        type: string
+      - description: Start date (YYYY-MM-DD or RFC3339)
+        in: query
+        name: from
+        type: string
+      - description: End date (YYYY-MM-DD or RFC3339)
+        in: query
+        name: to
+        type: string
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - Bearer: []
+      summary: Export the cross-tenant audit center as CSV (UTF-8 BOM)
+      tags:
+      - Admin Console
+  /system/admin/bindings/agents/{id}:
+    get:
+      parameters:
+      - description: Agent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Workspace ID (composite primary key)
+        in: query
+        name: tenant_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminAgentBindings'
+      security:
+      - Bearer: []
+      summary: 'Forward lookup: KB/skill scope and shares of one agent (system admin)'
+      tags:
+      - Admin Console
+  /system/admin/bindings/agents/{id}/repair:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Tenant ID
+        in: query
+        name: tenant_id
+        required: true
+        type: integer
+      - description: Preview only (default true)
+        in: query
+        name: dry_run
+        type: boolean
+      - description: Operator reason (required on apply)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminReasonRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminBindingRepair'
+      security:
+      - Bearer: []
+      summary: Prune invalid agent KB/skill bindings; dry_run=true previews (system
+        admin)
+      tags:
+      - Admin Console
+  /system/admin/bindings/knowledge-bases/{id}:
+    get:
+      parameters:
+      - description: Knowledge base ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBBindings'
+      security:
+      - Bearer: []
+      summary: 'Reverse lookup: agents referencing / shares exposing one KB (system
+        admin)'
+      tags:
+      - Admin Console
+  /system/admin/channels:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminChannels'
+      security:
+      - Bearer: []
+      summary: Cross-tenant embed/MCP exposure inventory (system admin)
+      tags:
+      - Admin Console
+  /system/admin/channels/{kind}/{id}/toggle:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: embed or mcp
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: Channel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Target state + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminChannelToggleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Enable/disable one embed channel or MCP endpoint (system admin)
+      tags:
+      - Admin Console
+  /system/admin/dept-orgs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptOrg'
+            type: array
+      security:
+      - Bearer: []
+      summary: Inventory of auto-provisioned department collaboration orgs
+      tags:
+      - Admin Console
+  /system/admin/knowledge-bases:
+    get:
+      parameters:
+      - description: Workspace filter
+        in: query
+        name: tenant_id
+        type: integer
+      - description: personal / shared / enterprise
+        in: query
+        name: category
+        type: string
+      - description: Feishu department ID filter
+        in: query
+        name: department_id
+        type: string
+      - description: Name search
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBGovernancePage'
+      security:
+      - Bearer: []
+      summary: 'KB governance list: attribution, department grants, bindings, 30-day
+        usage'
+      tags:
+      - Admin Console
+  /system/admin/knowledge-bases/{id}:
+    get:
+      parameters:
+      - description: Knowledge base ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminKBDetail'
+      security:
+      - Bearer: []
+      summary: 'KB governance drawer: row + reverse bindings + usage trend'
+      tags:
+      - Admin Console
+  /system/admin/knowledge-bases/{id}/dept-share:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Knowledge base ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Department org + permission + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminKBDeptShareRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Grant an enterprise KB to a department org (viewer/editor), reason
+        required
+      tags:
+      - Admin Console
   /system/admin/list:
     get:
       description: |-
@@ -28993,6 +30082,100 @@ paths:
       summary: Preview a model catalog overlay
       tags:
       - 系统管理
+  /system/admin/models:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelsInventory'
+      security:
+      - Bearer: []
+      summary: Platform model catalog + personal connection inventory (credential-free)
+      tags:
+      - Admin Console
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Model payload + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminPlatformModelRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelItem'
+      security:
+      - Bearer: []
+      summary: Provision a builtin platform model (system admin)
+      tags:
+      - Admin Console
+  /system/admin/models/{id}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Model ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Model payload + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminPlatformModelRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Edit a builtin platform model's shared configuration (system admin)
+      tags:
+      - Admin Console
+  /system/admin/models/{id}/open:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Model ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Target state + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminModelOpenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Open/close a builtin platform model; closing only affects new selections
+      tags:
+      - Admin Console
   /system/admin/promote:
     post:
       consumes:
@@ -29033,6 +30216,48 @@ paths:
       summary: Promote a user to system administrator
       tags:
       - System Admin
+  /system/admin/resources/agents:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminPage'
+      security:
+      - Bearer: []
+      summary: Cross-tenant agent inventory incl. registry built-ins (system admin)
+      tags:
+      - Admin Console
+  /system/admin/resources/knowledge-bases:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminPage'
+      security:
+      - Bearer: []
+      summary: Cross-tenant knowledge base inventory (system admin)
+      tags:
+      - Admin Console
+  /system/admin/resources/skills:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminPage'
+      security:
+      - Bearer: []
+      summary: Cross-tenant installed skill inventory (system admin)
+      tags:
+      - Admin Console
   /system/admin/revoke:
     post:
       consumes:
@@ -29483,6 +30708,269 @@ paths:
       summary: Update a system setting value
       tags:
       - System Admin
+  /system/admin/shares/agent/{share_id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent share ID
+        in: path
+        name: share_id
+        required: true
+        type: string
+      - description: Operator reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminReasonRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Force-remove a cross-tenant agent share with impact reason (system
+        admin)
+      tags:
+      - Admin Console
+  /system/admin/shares/kb/{share_id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: KB share ID
+        in: path
+        name: share_id
+        required: true
+        type: string
+      - description: Operator reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminReasonRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Force-remove a cross-tenant KB share with impact reason (system admin)
+      tags:
+      - Admin Console
+  /system/admin/stats/overview:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminOverview'
+      security:
+      - Bearer: []
+      summary: Platform resource counters (system admin)
+      tags:
+      - Admin Console
+  /system/admin/stats/tenants:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminPage'
+      security:
+      - Bearer: []
+      summary: Per-tenant resource usage and quota (system admin)
+      tags:
+      - Admin Console
+  /system/admin/stats/usage:
+    get:
+      parameters:
+      - description: 'Resource kind: kb / agent / model'
+        in: query
+        name: kind
+        required: true
+        type: string
+      - description: Resource ID
+        in: query
+        name: resource_id
+        required: true
+        type: string
+      - description: Window in days (1-90, default 30)
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Daily usage trend of one KB/agent/model (system admin)
+      tags:
+      - Admin Console
+  /system/admin/tenants/{id}/category:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Category + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Correct the governance class of a workspace (system admin)
+      tags:
+      - Admin Console
+  /system/admin/tenants/{id}/maintainers:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: User IDs + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminMaintainersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Replace the owner/admin roster of an enterprise space (system admin)
+      tags:
+      - Admin Console
+  /system/admin/tenants/{id}/quota:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: New quota bytes + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminQuotaRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Adjust one workspace storage quota, column-level write (system admin)
+      tags:
+      - Admin Console
+  /system/admin/tenants/{id}/resume:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Operator reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminReasonRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Unfreeze a workspace (system admin)
+      tags:
+      - Admin Console
+  /system/admin/tenants/{id}/suspend:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Operator reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminReasonRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: 'Freeze a workspace: all four auth paths reject with tenant_suspended
+        (system admin)'
+      tags:
+      - Admin Console
   /system/admin/tenants/apply-default-storage-quota:
     post:
       description: |-
@@ -29506,6 +30994,30 @@ paths:
       summary: Apply the default storage quota to every existing workspace
       tags:
       - System Admin
+  /system/admin/tenants/enterprise:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Name + reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminEnterpriseSpaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Provision a platform-maintained enterprise workspace (system admin)
+      tags:
+      - Admin Console
   /system/admin/users:
     get:
       description: |-

@@ -200,7 +200,7 @@ func newSpaceVisibilityEnv(t *testing.T) *spaceVisibilityEnv {
 		repository.NewTenantDisabledSharedAgentRepository(db),
 		orgRepo,
 		repository.NewCustomAgentRepository(db),
-		nil, nil, kbRepo,
+		nil, nil, kbRepo, nil,
 	)
 
 	h := &OrganizationHandler{

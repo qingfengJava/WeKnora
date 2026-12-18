@@ -276,8 +276,16 @@ func shouldPromoteBootstrapSystemAdmin(
 // Login authenticates a user and returns tokens
 func (s *userService) Login(ctx context.Context, req *types.LoginRequest) (*types.LoginResponse, error) {
 	logger.Info(ctx, "Start user login")
-	// Get user by email
-	user, err := s.userRepo.GetUserByEmail(ctx, req.Email)
+	// Resolve the login identifier: '@' means email, otherwise the workspace
+	// username, so users can sign in with either credential. The failure
+	// message stays generic to avoid revealing which identifier exists.
+	var user *types.User
+	var err error
+	if strings.Contains(req.Email, "@") {
+		user, err = s.userRepo.GetUserByEmail(ctx, req.Email)
+	} else {
+		user, err = s.userRepo.GetUserByUsername(ctx, strings.TrimSpace(req.Email))
+	}
 	if err != nil {
 		logger.Errorf(ctx, "Failed to get user by email: %v", err)
 		return &types.LoginResponse{

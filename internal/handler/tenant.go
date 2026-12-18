@@ -328,6 +328,12 @@ func (h *TenantHandler) CreateTenant(c *gin.Context) {
 		}
 	}
 
+	// Workspaces created through the tenant API are collaboration spaces;
+	// personal workspaces only come from registration / provisioning.
+	if tenantData.Category == "" {
+		tenantData.Category = types.TenantCategoryShared
+	}
+
 	logger.Infof(ctx, "Creating tenant, name: %s", secutils.SanitizeForLog(tenantData.Name))
 
 	createdTenant, err := h.service.CreateTenant(ctx, &tenantData)

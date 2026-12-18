@@ -53,6 +53,18 @@ func (r *organizationRepository) GetByID(ctx context.Context, id string) (*types
 }
 
 // GetByInviteCode gets an organization by invite code (returns ErrInviteCodeExpired if code has expired)
+func (r *organizationRepository) GetByDepartmentID(ctx context.Context, departmentID string) (*types.Organization, error) {
+	var org types.Organization
+	// Column subset: invite_code_expires_at is *time.Time, which the sqlite
+	// driver cannot scan; provisioning only needs identity/ownership fields.
+	if err := r.db.WithContext(ctx).
+		Select("id, name, owner_id, owner_tenant_id, department_id, searchable, require_approval").
+		Where("department_id = ?", departmentID).First(&org).Error; err != nil {
+		return nil, err
+	}
+	return &org, nil
+}
+
 func (r *organizationRepository) GetByInviteCode(ctx context.Context, inviteCode string) (*types.Organization, error) {
 	var org types.Organization
 	if err := r.db.WithContext(ctx).Where("invite_code = ?", inviteCode).First(&org).Error; err != nil {

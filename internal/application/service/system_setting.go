@@ -161,6 +161,72 @@ var registry = map[string]settingSpec{
 		Description: "是否启用复杂密码。开启后密码必须包含大小写字母、数字和特殊字符。" +
 			"修改后立即生效，只影响新注册用户或新密码修改/重置操作。特殊字符包含：!@#$%^&*()_+-=[]{}|;:,.<>?",
 	},
+	// 飞书（Lark）企业身份接入。app_secret 属于敏感配置：通用设置接口只对
+	// 系统管理员开放，控制台的飞书专用接口读取时一律返回掩码，写入才接受明文。
+	"feishu.app_id": {
+		Type:        "string",
+		EnvName:     "FEISHU_APP_ID",
+		Default:     "",
+		Category:    "feishu",
+		Description: "飞书企业自建应用的 App ID。开通扫码登录与通讯录同步前必须填写。",
+	},
+	"feishu.app_secret": {
+		Type:        "string",
+		EnvName:     "FEISHU_APP_SECRET",
+		Default:     "",
+		Category:    "feishu",
+		Description: "飞书企业自建应用的 App Secret。仅系统管理员可读写，控制台展示为掩码。",
+	},
+	"feishu.region": {
+		Type:        "string",
+		EnvName:     "FEISHU_REGION",
+		Default:     "feishu",
+		Enum:        []string{"feishu", "lark"},
+		Category:    "feishu",
+		Description: "开放平台区域：feishu = 飞书（open.feishu.cn），lark = Lark 国际版（open.larksuite.com）。",
+	},
+	"feishu.login_enabled": {
+		Type:        "bool",
+		EnvName:     "FEISHU_LOGIN_ENABLED",
+		Default:     false,
+		Category:    "feishu",
+		Description: "是否在登录页展示飞书授权登录入口。app_id/app_secret 未配置时即使开启也不会生效。",
+	},
+	"feishu.provider_display_name": {
+		Type:        "string",
+		EnvName:     "FEISHU_PROVIDER_DISPLAY_NAME",
+		Default:     "飞书",
+		Category:    "feishu",
+		Description: "登录按钮与提示中展示的身份提供方名称。",
+	},
+	"feishu.sync_enabled": {
+		Type:        "bool",
+		EnvName:     "FEISHU_SYNC_ENABLED",
+		Default:     true,
+		Category:    "feishu",
+		Description: "是否启用每日通讯录同步。关闭后仅保留控制台的“立即同步”手动入口。",
+	},
+	"feishu.sync_schedule": {
+		Type:        "string",
+		EnvName:     "FEISHU_SYNC_SCHEDULE",
+		Default:     "0 0 3 * * *",
+		Category:    "feishu",
+		Description: "通讯录同步的 cron 表达式（6 段，秒 分 时 日 月 周），默认每天 03:00。保存后立即生效。",
+	},
+	"feishu.sync_auto_provision": {
+		Type:        "bool",
+		EnvName:     "FEISHU_SYNC_AUTO_PROVISION",
+		Default:     true,
+		Category:    "feishu",
+		Description: "同步时为飞书员工自动创建本地账号与个人空间。关闭后需先在控制台手工建号，否则飞书登录会被拒绝。",
+	},
+	"feishu.sync_auto_disable": {
+		Type:        "bool",
+		EnvName:     "FEISHU_SYNC_AUTO_DISABLE",
+		Default:     true,
+		Category:    "feishu",
+		Description: "同步时把已从飞书通讯录消失的员工账号自动停用（保留数据，可恢复）。",
+	},
 	// gallery.policy is the platform-wide image-gallery attribute policy:
 	// a JSON document (types.GalleryPolicyTier) that can toggle attribute
 	// sources and override per-attribute usage flags (in_filter /

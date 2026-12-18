@@ -119,6 +119,7 @@ type agentShareService struct {
 	userRepo              interfaces.UserRepository
 	webSearchProviderRepo interfaces.WebSearchProviderRepository
 	kbRepo                interfaces.KnowledgeBaseRepository
+	audit                 interfaces.AuditLogService
 }
 
 // NewAgentShareService creates a new agent share service
@@ -130,6 +131,7 @@ func NewAgentShareService(
 	userRepo interfaces.UserRepository,
 	webSearchProviderRepo interfaces.WebSearchProviderRepository,
 	kbRepo interfaces.KnowledgeBaseRepository,
+	audit interfaces.AuditLogService,
 ) interfaces.AgentShareService {
 	return &agentShareService{
 		shareRepo:             shareRepo,
@@ -139,6 +141,7 @@ func NewAgentShareService(
 		userRepo:              userRepo,
 		webSearchProviderRepo: webSearchProviderRepo,
 		kbRepo:                kbRepo,
+		audit:                 audit,
 	}
 }
 
@@ -233,16 +236,21 @@ func (s *agentShareService) ShareAgent(ctx context.Context, agentID string, orgI
 		return nil, err
 	}
 
-	// Caller's tenant must be an org member with editor+ role to share.
-	tm, err := s.orgRepo.GetTenantMember(ctx, orgID, tenantID)
-	if err != nil {
-		if errors.Is(err, repository.ErrOrgMemberNotFound) {
-			return nil, ErrTenantNotInOrg
+	// Platform governance (phase 3 S20, extends phase 2 D5): the
+	// system-admin flag exempts caller identity only; content-readiness
+	// checks above and the 3-D read cap stay intact.
+	if !types.IsSystemAdminFromContext(ctx) {
+		// Caller's tenant must be an org member with editor+ role to share.
+		tm, err := s.orgRepo.GetTenantMember(ctx, orgID, tenantID)
+		if err != nil {
+			if errors.Is(err, repository.ErrOrgMemberNotFound) {
+				return nil, ErrTenantNotInOrg
+			}
+			return nil, err
 		}
-		return nil, err
-	}
-	if !tm.Role.HasPermission(types.OrgRoleEditor) {
-		return nil, ErrOrgRoleCannotShareAgent
+		if !tm.Role.HasPermission(types.OrgRoleEditor) {
+			return nil, ErrOrgRoleCannotShareAgent
+		}
 	}
 
 	// 智能体共享仅支持只读
@@ -253,7 +261,7 @@ func (s *agentShareService) ShareAgent(ctx context.Context, agentID string, orgI
 		AgentID:        agentID,
 		OrganizationID: orgID,
 		SharedByUserID: userID,
-		SourceTenantID: tenantID,
+		SourceTenantID: agent.TenantID,
 		Permission:     permission,
 		CreatedAt:      time.Now(),
 		UpdatedAt:      time.Now(),
@@ -296,7 +304,14 @@ func (s *agentShareService) RemoveShare(ctx context.Context, shareID string, use
 	if !canManageShare(ctx, s.orgRepo, record, "", userID, tenantID) {
 		return ErrAgentSharePermission
 	}
-	return s.shareRepo.Delete(ctx, shareID)
+	if err := s.shareRepo.Delete(ctx, shareID); err != nil {
+		return err
+	}
+	// Phase 2 S11: business-path revocation audit, mirroring kb.share_removed.
+	recordAgentActivity(ctx, s.audit, share.SourceTenantID, share.AgentID,
+		types.AuditActionAgentShareRemoved,
+		map[string]any{"organization_id": share.OrganizationID, "permission": string(share.Permission)})
+	return nil
 }
 
 // ListSharesByAgent lists all shares for an agent owned by tenantID.

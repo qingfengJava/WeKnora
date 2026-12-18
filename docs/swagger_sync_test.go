@@ -29,8 +29,11 @@ func TestSwaggerDocsSync(t *testing.T) {
 
 	outDir := t.TempDir()
 	err = gen.New().Build(&gen.Config{
-		SearchDir:          "./",
-		Excludes:           "./internal/localsandbox",
+		SearchDir: "./",
+		// Keep in sync with scripts/swagger-gen/main.go: skip Go-free trees
+		// (frontend/node_modules etc.) to avoid slow walks and nil-FileInfo
+		// panics on Windows bind mounts; they cannot contribute annotations.
+		Excludes:           "./internal/localsandbox,./frontend,./website-docs,./miniprogram,./misc,./dataset,./examples,./helm,./docker,./mcp-server,./packages,./licenses,./Formula,./config,./migrations,./plans,./deploy,./testdata,./tests",
 		MainAPIFile:        "./cmd/server/main.go",
 		PropNamingStrategy: swag.CamelCase,
 		OutputDir:          outDir,

@@ -112,6 +112,26 @@ const (
 	// tenant_id=0 because the change is system-scope, not workspace-scoped.
 	AuditActionSystemSettingChanged AuditAction = "system.setting_changed"
 
+	// Agent lifecycle actions (admin-console governance). Emitted by the
+	// custom agent service on every write entry point, including CopyAgent
+	// and built-in customization, so the platform audit center can answer
+	// "who changed which agent" across workspaces. Details never carry
+	// prompts or credentials — only names / modes / source ids.
+	AuditActionAgentCreated AuditAction = "agent.created"
+	AuditActionAgentUpdated AuditAction = "agent.updated"
+	AuditActionAgentDeleted AuditAction = "agent.deleted"
+	AuditActionAgentCopied  AuditAction = "agent.copied"
+
+	// Skill lifecycle actions. Install/remove are asynchronous: the
+	// *_requested row is written at the synchronous service entry, the
+	// terminal row (succeeded / failed / removed) at the async bookkeeping
+	// point, so a stuck or crashed run stays visible as "requested only".
+	AuditActionSkillInstallRequested AuditAction = "skill.install_requested"
+	AuditActionSkillInstallSucceeded AuditAction = "skill.install_succeeded"
+	AuditActionSkillInstallFailed    AuditAction = "skill.install_failed"
+	AuditActionSkillRemoveRequested  AuditAction = "skill.remove_requested"
+	AuditActionSkillRemoved          AuditAction = "skill.removed"
+
 	// AuditActionSystemAdminPromoted fires when a SystemAdmin grants
 	// system-administrator privileges to another user via
 	// POST /api/v1/system/admin/promote. ActorUserID is the promoter,
@@ -199,6 +219,59 @@ const (
 	AuditActionFAQImportStarted   AuditAction = "faq.import_started"
 	AuditActionFAQImportCompleted AuditAction = "faq.import_completed"
 	AuditActionFAQImportFailed    AuditAction = "faq.import_failed"
+
+	// Tenant governance actions (admin-console phase 2). Emitted by the
+	// platform console on freeze/resume; Details carry the operator reason
+	// and the resulting status, never credentials.
+	AuditActionTenantSuspended AuditAction = "tenant.suspended"
+	AuditActionTenantResumed   AuditAction = "tenant.resumed"
+	// AuditActionTenantQuotaChanged fires on single-tenant storage quota
+	// adjustment; Details carry old/new bytes and the operator reason.
+	AuditActionTenantQuotaChanged AuditAction = "tenant.quota_changed"
+
+	// AuditActionAgentShareRemoved fires when an agent share is removed
+	// (business path), mirroring kb.share_removed. Details carry org id
+	// and the share permission, never prompts.
+	AuditActionAgentShareRemoved AuditAction = "agent.share_removed"
+	// Platform-forced share revocations (admin-console phase 2). Emitted in
+	// addition to the business-path kb.share_removed / agent.share_removed;
+	// Details carry source tenant, org and the operator reason.
+	AuditActionShareRevokedKB    AuditAction = "share.revoked_kb"
+	AuditActionShareRevokedAgent AuditAction = "share.revoked_agent"
+	// AuditActionBindingRepaired fires when invalid agent KB/skill bindings
+	// are pruned (phase 2 S12 apply); Details carry the removed ids/names
+	// and the operator reason. Dry-run previews are not audited.
+	AuditActionBindingRepaired AuditAction = "binding.repaired"
+	// Channel governance (phase 2 S13): embed / MCP exposure toggles.
+	// Details carry channel kind and the operator reason, never tokens.
+	AuditActionChannelDisabled AuditAction = "channel.disabled"
+	AuditActionChannelEnabled  AuditAction = "channel.enabled"
+	// AuditActionAuditExported fires when the platform audit center is
+	// exported (phase 2 S14); Details carry filters and row count.
+	AuditActionAuditExported AuditAction = "audit.exported"
+	// Space governance (phase 3 S15): enterprise space lifecycle and the
+	// audited correction of the backfill heuristic category.
+	AuditActionSpaceEnterpriseCreated  AuditAction = "space.enterprise_created"
+	AuditActionSpaceMaintainerAssigned AuditAction = "space.maintainer_assigned"
+	AuditActionSpaceCategoryChanged    AuditAction = "space.category_changed"
+	// Department org provisioning (phase 3 S16), emitted once per sync run
+	// with aggregate counters; never per-member to avoid audit spam.
+	AuditActionDeptOrgProvisioned   AuditAction = "dept_org.provisioned"
+	AuditActionDeptOrgMembersSynced AuditAction = "dept_org.members_synced"
+	// Model center governance (phase 3 S17). Details carry the operator
+	// reason; credentials never appear in audit payloads.
+	AuditActionModelOpened          AuditAction = "model.opened"
+	AuditActionModelClosed          AuditAction = "model.closed"
+	AuditActionModelPlatformCreated AuditAction = "model.platform_created"
+	AuditActionModelPlatformUpdated AuditAction = "model.platform_updated"
+	// AuditActionUsageBackfilled fires once when the usage scheduler fills
+	// historical days on first start (phase 3 S18).
+	AuditActionUsageBackfilled AuditAction = "usage.backfilled"
+	// Department grants (phase 3 S19/S20): the console grants an enterprise
+	// resource to a department org. Revocation reuses share.revoked_kb /
+	// share.revoked_agent (phase 2 S11), so no separate revoke action here.
+	AuditActionKBDeptGranted    AuditAction = "kb.dept_granted"
+	AuditActionAgentDeptGranted AuditAction = "agent.dept_granted"
 )
 
 // AuditOutcome separates asynchronous acceptance from terminal business

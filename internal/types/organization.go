@@ -88,6 +88,9 @@ type Organization struct {
 	Searchable bool `json:"searchable" gorm:"default:false"`
 	// Max members allowed; 0 means no limit
 	MemberLimit int `json:"member_limit" gorm:"default:50"`
+	// DepartmentID marks an auto-provisioned department collaboration org
+	// (Feishu roster sync owns its membership); empty for manual orgs.
+	DepartmentID string `json:"department_id" gorm:"type:varchar(64);not null;default:''"`
 	// Creation time
 	CreatedAt time.Time `json:"created_at"`
 	// Last updated time

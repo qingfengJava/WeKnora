@@ -121,6 +121,16 @@ type TenantSkillService struct {
 	// placer records the maintenance session's sandbox assignment. Nil keeps
 	// today's behaviour: the session row carries the pin and no assignment.
 	placer SessionPlacer
+
+	// audit is optional governance instrumentation (admin console). Nil
+	// keeps every install/remove path byte-identical to pre-audit behaviour.
+	audit interfaces.AuditLogService
+}
+
+// WithAudit attaches the audit service for skill lifecycle governance rows.
+func (s *TenantSkillService) WithAudit(audit interfaces.AuditLogService) *TenantSkillService {
+	s.audit = audit
+	return s
 }
 
 // WithPlacer attaches the allocation service. Without one, maintenance

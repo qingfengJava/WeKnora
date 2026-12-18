@@ -154,6 +154,10 @@ func EmbedAuth(
 			c.Abort()
 			return
 		}
+		// Platform freeze (phase 2): a suspended workspace rejects embed traffic.
+		if !ensureTenantActive(c, tenant) {
+			return
+		}
 
 		user := &types.User{
 			ID:       fmt.Sprintf("embed-%s", channelID),

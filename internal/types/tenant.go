@@ -82,6 +82,23 @@ func GetDefaultRetrieverEngines() []RetrieverEngineParams {
 	return result
 }
 
+// Tenant status values. active is the default; suspended is the platform
+// governance freeze written by the admin console (phase 2) and enforced at
+// the four authentication choke points (JWT / API key / embed / MCP).
+const (
+	TenantStatusActive    = "active"
+	TenantStatusSuspended = "suspended"
+)
+
+// Tenant governance categories (admin console phase 3). Ownership of KBs /
+// agents is derived from the owning workspace's category, not from extra
+// columns on the resources themselves.
+const (
+	TenantCategoryPersonal   = "personal"
+	TenantCategoryShared     = "shared"
+	TenantCategoryEnterprise = "enterprise"
+)
+
 // Tenant represents the tenant
 type Tenant struct {
 	// ID
@@ -92,6 +109,8 @@ type Tenant struct {
 	Description string `yaml:"description"         json:"description"`
 	// Status
 	Status string `yaml:"status"              json:"status"              gorm:"default:'active'"`
+	// Category is the governance class: personal / shared / enterprise.
+	Category string `yaml:"category"            json:"category"            gorm:"type:varchar(16);not null;default:'personal'"`
 	// Retriever engines
 	RetrieverEngines RetrieverEngines `yaml:"retriever_engines"   json:"retriever_engines"   gorm:"type:json"`
 	// Business

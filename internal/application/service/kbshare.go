@@ -76,14 +76,21 @@ func applyTenantRoleCap(p types.OrgMemberRole, callerTenantRole types.TenantRole
 // ShareKnowledgeBase shares a knowledge base to an organization.
 // Caller must be in a tenant that owns the KB *and* be a member of the
 // target org with at least editor role.
+//
+// Platform governance (phase 3 S19, extends phase 2 D5): when ctx carries
+// the system-admin flag (set only by RequireSystemAdmin) the two caller
+// identity checks are bypassed so the console can grant enterprise KBs to
+// department orgs. The share still records the KB's owning tenant as
+// SourceTenantID, and the 3-D cap on reads is untouched (F11).
 func (s *kbShareService) ShareKnowledgeBase(ctx context.Context, kbID string, orgID string, userID string, tenantID uint64, permission types.OrgMemberRole) (*types.KnowledgeBaseShare, error) {
 	logger.Infof(ctx, "Sharing knowledge base %s to organization %s", kbID, orgID)
 
+	platform := types.IsSystemAdminFromContext(ctx)
 	kb, err := s.kbRepo.GetKnowledgeBaseByID(ctx, kbID)
 	if err != nil {
 		return nil, ErrKBNotFound
 	}
-	if kb.TenantID != tenantID {
+	if kb.TenantID != tenantID && !platform {
 		return nil, ErrNotKBOwner
 	}
 
@@ -95,16 +102,18 @@ func (s *kbShareService) ShareKnowledgeBase(ctx context.Context, kbID string, or
 		return nil, err
 	}
 
-	// Caller's tenant must be an org member with editor+ role to share.
-	tm, err := s.orgRepo.GetTenantMember(ctx, orgID, tenantID)
-	if err != nil {
-		if errors.Is(err, repository.ErrOrgMemberNotFound) {
-			return nil, ErrTenantNotInOrg
+	if !platform {
+		// Caller's tenant must be an org member with editor+ role to share.
+		tm, err := s.orgRepo.GetTenantMember(ctx, orgID, tenantID)
+		if err != nil {
+			if errors.Is(err, repository.ErrOrgMemberNotFound) {
+				return nil, ErrTenantNotInOrg
+			}
+			return nil, err
 		}
-		return nil, err
-	}
-	if !tm.Role.HasPermission(types.OrgRoleEditor) {
-		return nil, ErrOrgRoleCannotShare
+		if !tm.Role.HasPermission(types.OrgRoleEditor) {
+			return nil, ErrOrgRoleCannotShare
+		}
 	}
 
 	if !permission.IsValid() {
@@ -116,7 +125,7 @@ func (s *kbShareService) ShareKnowledgeBase(ctx context.Context, kbID string, or
 		KnowledgeBaseID: kbID,
 		OrganizationID:  orgID,
 		SharedByUserID:  userID,
-		SourceTenantID:  tenantID,
+		SourceTenantID:  kb.TenantID,
 		Permission:      permission,
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),
@@ -241,6 +250,12 @@ func canManageShare(
 	callerUserID string,
 	callerTenantID uint64,
 ) bool {
+	// Platform governance (phase 2 D5): the system-admin flag is only set
+	// by RequireSystemAdmin, so business paths can never carry it. The
+	// bypass exempts caller identity, not the 3-D cap on reads.
+	if types.IsSystemAdminFromContext(ctx) {
+		return true
+	}
 	if callerTenantID == 0 {
 		return false
 	}

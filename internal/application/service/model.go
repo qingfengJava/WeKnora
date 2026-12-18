@@ -361,6 +361,9 @@ func (s *modelService) UpdateModel(ctx context.Context, model *types.Model) erro
 			model.TenantID = existingModel.TenantID
 			model.IsBuiltin = true
 			model.ManagedBy = ""
+			// The open switch is platform governance state, not part of the
+			// edit payload; a whole-row Select("*") update must not reset it.
+			model.PlatformEnabled = existingModel.PlatformEnabled
 		} else if types.IsSystemAdminBuiltinOnlyFromContext(ctx) {
 			logger.Warnf(ctx, "SystemAdmin without workspace admin role attempted to update tenant model: %s", model.ID)
 			return apperrors.NewForbiddenError("only workspace administrators can update workspace models")

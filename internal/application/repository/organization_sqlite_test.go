@@ -22,6 +22,7 @@ CREATE TABLE organizations (
     require_approval BOOLEAN DEFAULT 0, invite_code_expires_at DATETIME,
     invite_code_validity_days INTEGER NOT NULL DEFAULT 7, avatar TEXT DEFAULT '',
     searchable BOOLEAN NOT NULL DEFAULT 0, member_limit INTEGER NOT NULL DEFAULT 50,
+    department_id TEXT NOT NULL DEFAULT '',
     created_at DATETIME, updated_at DATETIME, deleted_at DATETIME
 );
 CREATE TABLE organization_join_requests (

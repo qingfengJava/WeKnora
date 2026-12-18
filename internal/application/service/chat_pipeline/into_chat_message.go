@@ -20,13 +20,23 @@ type PluginIntoChatMessage struct {
 	// kbService reads retrieved images for a vision chat model. Nil leaves
 	// the model with their captions.
 	kbService interfaces.KnowledgeBaseService
+	// knowledgeRepo/chunkRepo bind relative image links to sibling image
+	// knowledge at retrieval time. Nil skips the binding.
+	knowledgeRepo interfaces.KnowledgeRepository
+	chunkRepo     interfaces.ChunkRepository
 }
 
 // NewPluginIntoChatMessage creates and registers a new PluginIntoChatMessage instance
 func NewPluginIntoChatMessage(
 	eventManager *EventManager, messageService interfaces.MessageService, kbService interfaces.KnowledgeBaseService,
+	knowledgeRepo interfaces.KnowledgeRepository, chunkRepo interfaces.ChunkRepository,
 ) *PluginIntoChatMessage {
-	res := &PluginIntoChatMessage{messageService: messageService, kbService: kbService}
+	res := &PluginIntoChatMessage{
+		messageService: messageService,
+		kbService:      kbService,
+		knowledgeRepo:  knowledgeRepo,
+		chunkRepo:      chunkRepo,
+	}
 	eventManager.Register(res)
 	return res
 }
@@ -132,6 +142,10 @@ func (p *PluginIntoChatMessage) OnEvent(ctx context.Context,
 		})
 		return next()
 	}
+
+	// 相对图片链接懒关联：把分片里的同目录兄弟图解析成可渲染存储地址，
+	// 让模型拿到「原文 + 原位置图片」，引用登记同源受益。
+	p.resolveSiblingRelativeImages(ctx, chatManage.MergeResult)
 
 	var contextsBuilder strings.Builder
 	// Keep the result order for image selection; final model handles are

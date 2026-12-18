@@ -38,6 +38,8 @@ func (s *TenantSkillService) RemoveSkill(
 	if err := s.skills.UpdateSkill(ctx, skill); err != nil {
 		return err
 	}
+	recordSkillActivity(ctx, s.audit, tenantID, skillID, types.AuditActionSkillRemoveRequested,
+		map[string]any{"config_id": configID, "name": skill.Name})
 	s.publishProgress(ctx, tenantID, configID, skillID, SkillProgress{
 		Percent: 5, Stage: "accepted", Status: types.SkillStatusRemoving,
 	})
@@ -435,6 +437,8 @@ func (s *TenantSkillService) finishRemoval(
 	if imageChanged {
 		s.markConfigSandboxesStale(ctx, tenantID, configID)
 	}
+	recordSkillActivity(ctx, s.audit, tenantID, skillID, types.AuditActionSkillRemoved,
+		map[string]any{"config_id": configID, "image_changed": imageChanged})
 	s.publishProgress(ctx, tenantID, configID, skillID, SkillProgress{
 		Percent: 100, Stage: "done", Status: "removed",
 	})

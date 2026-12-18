@@ -192,6 +192,8 @@ func (s *TenantSkillService) installParsedSkill(
 		}
 	}
 
+	recordSkillActivity(ctx, s.audit, tenantID, skillID, types.AuditActionSkillInstallRequested,
+		map[string]any{"config_id": configID})
 	s.publishProgress(ctx, tenantID, configID, skillID, SkillProgress{
 		Percent: 10, Stage: "accepted", Status: types.SkillStatusInstalling,
 	})
@@ -1449,6 +1451,8 @@ func (s *TenantSkillService) writeReadySkillState(
 		return fmt.Errorf("skill %s is installed and serving but could not be marked ready: %w",
 			skillID, err)
 	}
+	recordSkillActivity(ctx, s.audit, tenantID, skillID, types.AuditActionSkillInstallSucceeded,
+		map[string]any{"config_id": configID, "snapshot_id": snapshotID})
 	s.releaseInstallBundle(ctx, tenantID, retired)
 	return nil
 }
@@ -1488,6 +1492,8 @@ func (s *TenantSkillService) failSkill(
 		e.Error = cause.Error()
 		e.InstallingSince = nil
 	})
+	recordSkillActivity(ctx, s.audit, tenantID, skillID, types.AuditActionSkillInstallFailed,
+		map[string]any{"config_id": configID, "error": cause.Error()})
 	s.publishProgress(ctx, tenantID, configID, skillID, SkillProgress{
 		Percent: 100, Stage: "failed", Status: types.SkillStatusFailed, Log: cause.Error(),
 	})
