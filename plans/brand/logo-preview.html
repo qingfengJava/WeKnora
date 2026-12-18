@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XXDKB · 品牌落地稿 v2（已拍板）</title>
+<style>
+  :root {
+    --red: #C8161D;
+    --red-tint: rgba(200, 22, 29, .08);
+    --ink: #1F2329;
+    --gray: #8A9099;
+    --paper: #FFF9F5;
+    --gold: #C9A063;
+    --line: #EDE4DC;
+    --dark: #181818;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 40px 24px 80px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: 1px; }
+  h1 em { font-style: normal; color: var(--red); }
+  .sub { color: var(--gray); font-size: 13px; margin-top: 8px; line-height: 1.8; }
+  h2 {
+    font-size: 17px; margin: 48px 0 6px; padding-left: 10px;
+    border-left: 4px solid var(--red);
+  }
+  .h2sub { color: var(--gray); font-size: 12px; margin-bottom: 18px; padding-left: 14px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(31, 35, 41, .04);
+  }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .wordmark {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 22px; font-weight: 800; letter-spacing: 1.5px;
+  }
+  /* 公司 logo 占位槽 */
+  .slot {
+    width: 34px; height: 34px; flex: none; border: 1.5px dashed var(--gray);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    color: var(--gray); font-size: 8px; letter-spacing: 1px; background: #FAFAFA;
+  }
+  .side .slot { width: 28px; height: 28px; }
+  .side.dark .slot { background: #222; border-color: #5A5F66; color: #8A9099; }
+  /* 拍板卡 */
+  .decided { padding: 24px; display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .decided .lockup .wordmark { font-size: 30px; }
+  .decided .meta { font-size: 13px; line-height: 2; color: #4E5560; }
+  .decided .meta b { color: var(--ink); }
+  .tagline { font-size: 12px; color: var(--gray); margin-top: 4px; }
+  /* 素材规格 */
+  .spec { padding: 20px 24px; font-size: 13px; line-height: 2.1; color: #4E5560; }
+  .spec code { background: #F5EFE9; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #A01016; }
+  /* 侧栏实景 */
+  .mocks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .side { width: 100%; border-radius: 12px; padding: 16px 12px; min-height: 380px; }
+  .side.light { background: #fff; border: 1px solid var(--line); }
+  .side.dark { background: var(--dark); border: 1px solid #2A2A2A; }
+  .side .logo_row { display: flex; align-items: center; gap: 9px; padding: 4px 8px 16px; }
+  .side .logo_row .wm { font-size: 19px; font-weight: 800; letter-spacing: 1.5px; font-family: "Segoe UI", "PingFang SC", sans-serif; }
+  .side.dark .logo_row .wm { color: #F5F6F7; }
+  .mi { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; font-size: 13px; color: #4E5560; margin-bottom: 2px; }
+  .side.dark .mi { color: #B7BCC4; }
+  .mi .dot { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .55; flex: none; }
+  .mi.on { background: var(--red-tint); color: var(--red); font-weight: 600; }
+  .side.dark .mi.on { background: rgba(224, 52, 44, .16); color: #FF6B62; }
+  .mi.on .dot { opacity: 1; }
+  .sec { font-size: 11px; color: var(--gray); padding: 14px 10px 6px; }
+  .hist { font-size: 12px; color: #6B7280; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side.dark .hist { color: #8A9099; }
+  /* 色板 */
+  .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .chip { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .chip .c { height: 64px; }
+  .chip .n { padding: 10px 12px; font-size: 12px; }
+  .chip .n b { display: block; font-size: 12.5px; margin-bottom: 3px; }
+  .chip .n span { color: var(--gray); font-size: 11px; }
+  .list { padding: 20px 24px; font-size: 13px; line-height: 2.1; color: #4E5560; }
+  .list code { background: #F5EFE9; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #A01016; }
+  .list .no { color: var(--gray); }
+  .note { margin-top: 14px; font-size: 12px; color: var(--gold); line-height: 1.9; }
+  @media (max-width: 900px) {
+    .mocks, .palette { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>XXDKB · 品牌落地稿 <em>v2（已拍板）</em></h1>
+  <p class="sub">
+    拍板记录（2026-12-11）：① 产品名 <b>XXDKB</b>（小仙炖知识库缩写），否掉仙知 / 小仙知 / 知养 / 知巢等候选；
+    ② logo 使用<b>公司官方 logo</b>，素材由用户提供，不自创图形标；③ 侧栏<b>不要副标</b>，只留图标 + 产品名。<br>
+    本页为设计稿（非生产代码）：虚线框为公司 logo 占位槽，素材到位后一次性替换前端字标 / 标题 / favicon。
+  </p>
+
+  <h2>一、命名与字标规范</h2>
+  <p class="h2sub">显示名统一大写连写 XXDKB；中文全称仅出现在描述 / 文档 / 登录页辅助文案</p>
+  <div class="card decided">
+    <div class="lockup">
+      <span class="slot">LOGO</span>
+      <span class="wordmark">XXDKB</span>
+    </div>
+    <div class="meta">
+      <b>XXDKB</b> = XiaoXianDun Knowledge Base（小仙炖知识库）<br>
+      字标：大写连写、加粗、字距 1.5px；浅色主题玄墨 #1F2329，深色主题 #F5F6F7<br>
+      <span class="tagline">浏览器标题：XXDKB；描述：XXDKB（小仙炖知识库）—— 基于大语言模型的企业知识管理与智能问答平台。</span>
+    </div>
+  </div>
+
+  <h2>二、公司 logo 素材规格（待用户提供）</h2>
+  <p class="h2sub">拿到素材前不动前端代码，避免半成品换标造成二次改动</p>
+  <div class="card spec">
+    1. 格式优先 <code>SVG</code> 矢量；其次 <code>PNG</code> 透明底、短边 ≥ 512px；不接受白底 JPG。<br>
+    2. 最好两版：<b>方形图标</b>（侧栏 / favicon / 折叠态）+ <b>横版组合标</b>（登录页 / 关于页）；只有一版也可适配。<br>
+    3. 随素材告知 VI 标准色值（主红 / 辅色），用于选中态与主按钮对齐公司视觉。<br>
+    4. 落盘位置：<code>frontend/src/assets/img/xxdkb-logo.svg</code>（或 .png）、<code>frontend/public/favicon.ico</code> 替换源。<br>
+    5. 深色主题适配：若官方 logo 为深红 / 深色字标，需一版反白或浅色变体；没有则侧栏深色态加白色底托。
+  </div>
+
+  <h2>三、侧栏实景模拟（无副标，logo 占位）</h2>
+  <p class="h2sub">左：浅色主题；右：深色主题。虚线槽位即公司 logo 到位后的位置与尺寸（28px）</p>
+  <div class="mocks">
+    <div class="side light">
+      <div class="logo_row">
+        <span class="slot">LOGO</span>
+        <span class="wm">XXDKB</span>
+      </div>
+      <div class="mi"><span class="dot"></span>新对话</div>
+      <div class="mi"><span class="dot"></span>知识库</div>
+      <div class="mi"><span class="dot"></span>产物</div>
+      <div class="mi on"><span class="dot"></span>智能体</div>
+      <div class="mi"><span class="dot"></span>自动化</div>
+      <div class="mi"><span class="dot"></span>工具箱</div>
+      <div class="mi"><span class="dot"></span>共享空间</div>
+      <div class="sec">昨天</div>
+      <div class="hist">缓存预热核心实施步骤与注意事项</div>
+      <div class="hist">架构层面避免缓存雪崩策略</div>
+    </div>
+    <div class="side dark">
+      <div class="logo_row">
+        <span class="slot">LOGO</span>
+        <span class="wm">XXDKB</span>
+      </div>
+      <div class="mi"><span class="dot"></span>新对话</div>
+      <div class="mi"><span class="dot"></span>知识库</div>
+      <div class="mi"><span class="dot"></span>产物</div>
+      <div class="mi on"><span class="dot"></span>智能体</div>
+      <div class="mi"><span class="dot"></span>自动化</div>
+      <div class="mi"><span class="dot"></span>工具箱</div>
+      <div class="mi"><span class="dot"></span>共享空间</div>
+      <div class="sec">昨天</div>
+      <div class="hist">缓存预热核心实施步骤与注意事项</div>
+      <div class="hist">架构层面避免缓存雪崩策略</div>
+    </div>
+  </div>
+
+  <h2>四、色板（临时提案，素材到位后以公司 VI 覆盖）</h2>
+  <p class="h2sub">仅用于本页模拟选中态；生产主题色是否跟随公司红，待 VI 色值确认后再定</p>
+  <div class="palette">
+    <div class="chip"><div class="c" style="background:#C8161D"></div><div class="n"><b>仙炖红（提案主色）</b><span>#C8161D · 待 VI 复核</span></div></div>
+    <div class="chip"><div class="c" style="background:#1F2329"></div><div class="n"><b>玄墨（浅色字标）</b><span>#1F2329</span></div></div>
+    <div class="chip"><div class="c" style="background:#F5F6F7"></div><div class="n"><b>月白（深色字标）</b><span>#F5F6F7</span></div></div>
+    <div class="chip"><div class="c" style="background:#FFF9F5"></div><div class="n"><b>暖白（物料底）</b><span>#FFF9F5</span></div></div>
+  </div>
+
+  <h2>五、素材到位后的落地改动清单</h2>
+  <div class="card list">
+    新增：<code>frontend/src/assets/img/xxdkb-logo.svg|png</code>（公司官方素材）、favicon 替换源<br>
+    修改：<code>frontend/src/components/menu.vue</code>（侧栏 img 换源 + alt，无副标）、<code>frontend/src/views/auth/Login.vue</code>（登录页字标）、<code>frontend/index.html</code>（title / description）<br>
+    <span class="no">明确不做：不改仓库名 / Go 包名 / 数据库名 / localStorage key 等工程标识；不做全量 i18n 文案替换；不自创图形标（已否）；不加侧栏副标（已否）。</span>
+    <p class="note">
+      待确认假设：① XXDKB 释义为「小仙炖知识库」缩写、显示为大写连写（如需空格 XXD KB 或大小写混排请指出）；② favicon 是否用公司方形图标；③ 生产主题色是否跟随公司 VI 红（当前 TDesign 默认绿保持不变亦可）。
+    </p>
+  </div>
+</div>
+</body>
+</html>
