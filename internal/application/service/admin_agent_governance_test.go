@@ -246,3 +246,83 @@ func TestGetAgentGovernanceDetail(t *testing.T) {
 		t.Fatalf("wrong tenant must 404, got %v", err)
 	}
 }
+
+func TestAgentGovernanceLocalizesBuiltinNames(t *testing.T) {
+	f := setupAgentGovFixture(t)
+	restore := types.OverrideBuiltinAgentEntriesForTest(map[string]*types.BuiltinAgentEntry{
+		types.BuiltinQuickAnswerID: {
+			ID:        types.BuiltinQuickAnswerID,
+			IsBuiltin: true,
+			I18n: map[string]types.BuiltinAgentI18n{
+				"zh-CN": {Name: "快速问答", Description: "中文描述"},
+				"en-US": {Name: "Quick Answer", Description: "English description"},
+			},
+			Config: types.CustomAgentConfig{AgentMode: "quick-answer", KBSelectionMode: "all"},
+		},
+	})
+	defer restore()
+
+	// A persisted built-in row keeps the locale active at seed time; the
+	// console must overlay the request locale just like the workspace UI.
+	if err := f.db.Create(&types.CustomAgent{
+		ID: types.BuiltinQuickAnswerID, Name: "Quick Answer", TenantID: 10,
+		IsBuiltin: true, Config: types.CustomAgentConfig{AgentMode: "quick-answer", KBSelectionMode: "all"},
+	}).Error; err != nil {
+		t.Fatalf("seed customized builtin: %v", err)
+	}
+
+	zhCtx := context.WithValue(kbGovAdminCtx(), types.LanguageContextKey, "zh-CN")
+	enCtx := context.WithValue(kbGovAdminCtx(), types.LanguageContextKey, "en-US")
+
+	zhDetail, err := f.svc.GetAgentGovernanceDetail(zhCtx, 10, types.BuiltinQuickAnswerID)
+	if err != nil {
+		t.Fatalf("zh detail: %v", err)
+	}
+	if zhDetail.Item.Name != "快速问答" || zhDetail.Item.Source != "customized" {
+		t.Fatalf("zh detail not localized: %+v", zhDetail.Item)
+	}
+	enDetail, err := f.svc.GetAgentGovernanceDetail(enCtx, 10, types.BuiltinQuickAnswerID)
+	if err != nil {
+		t.Fatalf("en detail: %v", err)
+	}
+	if enDetail.Item.Name != "Quick Answer" {
+		t.Fatalf("en detail = %q", enDetail.Item.Name)
+	}
+
+	// Virtual built-in in another workspace with no DB row must localize too.
+	virtualDetail, err := f.svc.GetAgentGovernanceDetail(zhCtx, 11, types.BuiltinQuickAnswerID)
+	if err != nil {
+		t.Fatalf("virtual detail: %v", err)
+	}
+	if virtualDetail.Item.Name != "快速问答" || virtualDetail.Item.Source != "builtin" {
+		t.Fatalf("virtual detail not localized: %+v", virtualDetail.Item)
+	}
+
+	page, err := f.svc.ListAgentGovernance(zhCtx, AdminAgentQuery{TenantID: 10, Page: 1, PageSize: 50})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	var listed *AdminAgentGovernanceItem
+	for i := range page.Items {
+		if page.Items[i].ID == types.BuiltinQuickAnswerID && page.Items[i].TenantID == 10 {
+			listed = &page.Items[i]
+		}
+	}
+	if listed == nil || listed.Name != "快速问答" {
+		t.Fatalf("list not localized: %+v", page.Items)
+	}
+
+	// Keyword search matches the localized display name, not the stale DB name.
+	kw, err := f.svc.ListAgentGovernance(zhCtx, AdminAgentQuery{
+		TenantID: 10, Keyword: "快速问答", Page: 1, PageSize: 50,
+	})
+	if err != nil || len(kw.Items) != 1 {
+		t.Fatalf("localized keyword filter broken: %+v err=%v", kw, err)
+	}
+	enKw, err := f.svc.ListAgentGovernance(enCtx, AdminAgentQuery{
+		TenantID: 10, Keyword: "quick", Page: 1, PageSize: 50,
+	})
+	if err != nil || len(enKw.Items) != 1 {
+		t.Fatalf("english keyword filter broken: %+v err=%v", enKw, err)
+	}
+}

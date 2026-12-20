@@ -541,7 +541,9 @@ const persistLoginResponse = async (response: any, skipRedirect = false) => {
   await authStore.refreshFromAuthMe()
   await nextTick()
   if (skipRedirect) return
-  router.replace(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
+  // 等待路由切换完成后再返回：目标页面的路由组件是懒加载的，若不等导航落地
+  // 就返回，调用方会先弹出「登录成功」提示而页面仍停在登录页，看起来像没跳转。
+  await router.replace(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
 }
 
 const getBackendOIDCRedirectURI = () => `${window.location.origin}${getApiBaseUrl()}/api/v1/auth/oidc/callback`
@@ -1052,7 +1054,8 @@ onMounted(async () => {
   flex: 0 0 52%;
   display: flex;
   align-items: center;
-  padding: 72px 30px 24px 50px;
+  align-items: safe center;
+  padding: 92px 30px 24px 50px;
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
@@ -1070,7 +1073,7 @@ onMounted(async () => {
 
 .showcase-subtitle {
   margin-top: 0;
-  font-size: 22px;
+  font-size: var(--app-text-3xl);
   color: rgba(255, 255, 255, 0.95);
   margin: 0 0 8px 0;
   font-family: var(--app-font-family);
@@ -1188,13 +1191,14 @@ onMounted(async () => {
 }
 
 .header-logo {
-  position: fixed;
+  position: absolute;
   top: 32px;
   left: 50px;
   z-index: 100;
   cursor: pointer;
 
   .logo-image {
+    display: block;
     width: 120px;
     height: auto;
   }
@@ -1287,7 +1291,7 @@ onMounted(async () => {
   border-radius: var(--app-radius-md);
   background: var(--td-success-color-light);
   color: var(--td-brand-color-active);
-  font-size: 12.5px;
+  font-size: var(--app-text-sm);
   line-height: 1.5;
   font-family: var(--app-font-family);
 }
@@ -1582,9 +1586,47 @@ onMounted(async () => {
 }
 
 @media (min-width: 769px) and (max-height: 820px) {
+  .header-logo {
+    top: 24px;
+
+    .logo-image {
+      width: 100px;
+    }
+  }
+
   .showcase-section {
-    padding-top: 64px;
+    padding-top: 76px;
     padding-bottom: 16px;
+  }
+
+  .showcase-subtitle {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  .showcase-description {
+    margin-bottom: 12px;
+  }
+
+  .feature-tags {
+    margin-bottom: 14px;
+  }
+
+  .tag {
+    padding: 6px 16px;
+  }
+
+  .carousel-container {
+    margin-top: 12px;
+    max-width: 400px;
+  }
+
+  .screenshot-swiper {
+    padding-bottom: 32px;
+
+    :deep(.swiper-pagination) {
+      bottom: 10px !important;
+    }
   }
 
   .form-section {
@@ -1602,6 +1644,25 @@ onMounted(async () => {
 
   .login-features {
     display: none;
+  }
+}
+
+@media (min-width: 769px) and (max-height: 560px) {
+  .showcase-subtitle {
+    font-size: 18px;
+  }
+
+  .showcase-description {
+    margin-bottom: 8px;
+  }
+
+  .feature-tags {
+    margin-bottom: 10px;
+  }
+
+  .carousel-container {
+    margin-top: 8px;
+    max-width: 310px;
   }
 }
 

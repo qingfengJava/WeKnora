@@ -101,7 +101,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAdminAccessStore } from '@/stores/adminAccess'
 import { useAuthStore } from '@/stores/auth'
 
-type AdminNavGroupKey = 'platform' | 'identity' | 'governance' | 'system'
+type AdminNavGroupKey =
+  | 'overview'
+  | 'capability'
+  | 'identity'
+  | 'governance'
+  | 'workspace'
+  | 'quality'
 
 interface AdminNavItem {
   path: string
@@ -109,6 +115,7 @@ interface AdminNavItem {
   label: string
   permission: string
   group: AdminNavGroupKey
+  hidden?: boolean
 }
 
 interface AdminNavGroup {
@@ -128,32 +135,48 @@ const refreshing = ref(false)
 
 // 一级菜单分组：图标用于父级折叠入口，顺序即侧栏顺序。
 const navGroups: AdminNavGroup[] = [
-  { key: 'platform', label: 'admin.navGroupPlatform', icon: 'chart-bar' },
+  { key: 'overview', label: 'admin.navGroupOverview', icon: 'chart-bar' },
+  { key: 'capability', label: 'admin.navGroupCapability', icon: 'view-module' },
+  { key: 'workspace', label: 'gov.adminNav.workspaceGroup', icon: 'building' },
+  { key: 'quality', label: 'gov.adminNav.qualityGroup', icon: 'chart-pie' },
   { key: 'identity', label: 'admin.navGroupIdentity', icon: 'usergroup' },
   { key: 'governance', label: 'admin.navGroupGovernance', icon: 'view-list' },
-  { key: 'system', label: 'admin.navGroupSystem', icon: 'setting' },
 ]
 
 const navItems: AdminNavItem[] = [
-  { path: '/admin/overview', icon: 'chart-bar', label: 'admin.navOverview', permission: 'admin.overview.read', group: 'platform' },
-  { path: '/admin/users', icon: 'usergroup', label: 'admin.navUsers', permission: 'admin.user.read', group: 'identity' },
+  { path: '/admin/overview', icon: 'chart-bar', label: 'admin.navOverview', permission: 'admin.overview.read', group: 'overview' },
+  // 能力中心：知识库 / 智能体 / 技能 / 模型
+  { path: '/admin/knowledge-bases', icon: 'book', label: 'admin.menuKnowledgeBases', permission: 'admin.resource.read', group: 'capability' },
+  { path: '/admin/agents', icon: 'app', label: 'admin.menuAgents', permission: 'admin.resource.read', group: 'capability' },
+  { path: '/admin/skills', icon: 'link', label: 'admin.menuSkills', permission: 'admin.skill.read', group: 'capability' },
+  { path: '/admin/models', icon: 'cpu', label: 'admin.menuModels', permission: 'admin.model.read', group: 'capability' },
+  // 空间与产物：空间列表、空间详情、产物件
+  { path: '/admin/tenants', icon: 'building', label: 'gov.adminNav.tenants', permission: 'admin.tenant.read', group: 'workspace' },
+  { path: '/admin/tenants/:id', icon: 'view-list', label: 'gov.adminNav.tenantDetail', permission: 'admin.workspace.read', group: 'workspace', hidden: true },
+  // 质量与评估：质量概览、失败样本、用户反馈、问题工单、评估数据集与任务
+  { path: '/admin/quality/overview', icon: 'chart-pie', label: 'gov.adminNav.qualityOverview', permission: 'admin.quality.read', group: 'quality' },
+  { path: '/admin/quality/samples', icon: 'error-circle', label: 'gov.adminNav.qualitySamples', permission: 'admin.quality.read', group: 'quality' },
+  { path: '/admin/quality/feedback', icon: 'chat', label: 'gov.adminNav.qualityFeedback', permission: 'admin.quality.read', group: 'quality' },
+  { path: '/admin/quality/issues', icon: 'view-list', label: 'gov.adminNav.qualityIssues', permission: 'admin.quality.read', group: 'quality' },
+  { path: '/admin/evaluation/datasets', icon: 'folder', label: 'gov.adminNav.evalDatasets', permission: 'admin.eval.read', group: 'quality' },
+  { path: '/admin/evaluation/tasks', icon: 'play-circle', label: 'gov.adminNav.evalTasks', permission: 'admin.eval.read', group: 'quality' },
+  // 身份与组织：账号、角色、部门、飞书、空间
+  { path: '/admin/users', icon: 'usergroup', label: 'admin.menuUsers', permission: 'admin.user.read', group: 'identity' },
   { path: '/admin/roles', icon: 'lock-on', label: 'admin.navRoles', permission: 'admin.rbac.read', group: 'identity' },
+  { path: '/admin/departments', icon: 'building', label: 'admin.menuDepartments', permission: 'admin.feishu.read', group: 'identity' },
   { path: '/admin/feishu', icon: 'link', label: 'admin.navFeishu', permission: 'admin.feishu.read', group: 'identity' },
-  { path: '/admin/agents', icon: 'app', label: 'admin.navAgents', permission: 'admin.resource.read', group: 'governance' },
+  // 审计与治理：降级保留
   { path: '/admin/bindings', icon: 'swap', label: 'admin.navBindings', permission: 'admin.binding.read', group: 'governance' },
   { path: '/admin/channels', icon: 'cloud', label: 'admin.navChannels', permission: 'admin.binding.read', group: 'governance' },
-  { path: '/admin/models', icon: 'cpu', label: 'admin.navModels', permission: 'admin.model.read', group: 'governance' },
-  { path: '/admin/knowledge-bases', icon: 'book', label: 'admin.navKnowledgeBases', permission: 'admin.resource.read', group: 'governance' },
   { path: '/admin/audit', icon: 'history', label: 'admin.navAudit', permission: 'admin.audit.read', group: 'governance' },
-  { path: '/admin/tenants', icon: 'building', label: 'admin.navTenants', permission: 'admin.tenant.read', group: 'governance' },
-  { path: '/admin/settings', icon: 'setting', label: 'admin.navSettings', permission: 'admin.setting.write', group: 'system' },
+  { path: '/admin/settings', icon: 'setting', label: 'admin.menuRuntime', permission: 'admin.setting.read', group: 'governance' },
 ]
 
 const visibleGroups = computed(() =>
   navGroups
     .map((group) => ({
       ...group,
-      items: navItems.filter((item) => item.group === group.key && access.has(item.permission)),
+      items: navItems.filter((item) => item.group === group.key && !item.hidden && access.has(item.permission)),
     }))
     .filter((group) => group.items.length > 0),
 )

@@ -9,6 +9,7 @@ export const LOCALE_DOMAINS = [
   'settings',
   'system',
   'admin',
+  'gov',
 ] as const
 
 export type LocaleDomain = (typeof LOCALE_DOMAINS)[number]
@@ -129,6 +130,9 @@ export const DOMAIN_BY_NAMESPACE: Readonly<Record<string, LocaleDomain>> = {
 
   // platform admin console (cross-tenant governance)
   admin: 'admin',
+
+  // workspace governance: config locks, platform catalog, quality & evaluation
+  gov: 'gov',
 }
 
 export function resolveLocaleDomain(namespace: string): LocaleDomain {

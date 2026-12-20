@@ -188,6 +188,10 @@ type ModelResponse struct {
 	IsDefault   bool               `json:"is_default" extensions:"x-agent"`
 	DefaultFor  []string           `json:"default_for,omitempty" extensions:"x-agent"`
 	IsBuiltin   bool               `json:"is_builtin" extensions:"x-agent"`
+	// Origin distinguishes platform-published models (platform, read-only for
+	// workspaces) from workspace-defined custom models (workspace) (S23).
+	Origin          string `json:"origin" extensions:"x-agent"`
+	PlatformEnabled bool   `json:"platform_enabled" extensions:"x-agent"`
 	Status      types.ModelStatus  `json:"status" extensions:"x-agent"`
 	CreatedAt   time.Time          `json:"created_at"`
 	UpdatedAt   time.Time          `json:"updated_at"`
@@ -322,23 +326,29 @@ func NewModelResponse(ctx context.Context, m *types.Model) *ModelResponse {
 			caps = &c
 		}
 	}
+	origin := "workspace"
+	if m.IsBuiltin {
+		origin = "platform"
+	}
 	return &ModelResponse{
-		ID:           m.ID,
-		TenantID:     m.TenantID,
-		Name:         m.Name,
-		DisplayName:  m.DisplayName,
-		Type:         m.Type,
-		Source:       m.Source,
-		Description:  m.Description,
-		Parameters:   params,
-		IsDefault:    m.IsDefault,
-		DefaultFor:   m.DefaultFor,
-		IsBuiltin:    m.IsBuiltin,
-		Status:       m.Status,
-		CreatedAt:    m.CreatedAt,
-		UpdatedAt:    m.UpdatedAt,
-		Credentials:  creds,
-		Capabilities: caps,
+		ID:              m.ID,
+		TenantID:        m.TenantID,
+		Name:            m.Name,
+		DisplayName:     m.DisplayName,
+		Type:            m.Type,
+		Source:          m.Source,
+		Description:     m.Description,
+		Parameters:      params,
+		IsDefault:       m.IsDefault,
+		DefaultFor:      m.DefaultFor,
+		IsBuiltin:       m.IsBuiltin,
+		Origin:          origin,
+		PlatformEnabled: m.PlatformEnabled,
+		Status:          m.Status,
+		CreatedAt:       m.CreatedAt,
+		UpdatedAt:       m.UpdatedAt,
+		Credentials:     creds,
+		Capabilities:    caps,
 	}
 }
 

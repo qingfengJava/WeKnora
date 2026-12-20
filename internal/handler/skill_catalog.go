@@ -128,6 +128,38 @@ func (h *SkillHandler) RegisterCatalog(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"success": true, "data": catalogIDResponse(cat)})
 }
 
+// ListPlatformCatalog lists enabled platform-published skills for the caller's
+// workspace with an "adopted" flag. Platform entries are read-only here (S22).
+func (h *SkillHandler) ListPlatformCatalog(c *gin.Context) {
+	if h.gov == nil {
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": []any{}})
+		return
+	}
+	rows, err := h.gov.ListPlatformSkillsForSpace(c.Request.Context(), sandboxConfigTenantID(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": rows})
+}
+
+// AdoptPlatformSkill copies one platform skill into the workspace catalog so
+// the existing install flow can target it. Re-adopting is idempotent (S22).
+func (h *SkillHandler) AdoptPlatformSkill(c *gin.Context) {
+	if h.gov == nil {
+		_ = c.Error(apperrors.NewInternalServerError("governance service is not configured"))
+		return
+	}
+	tenantID := sandboxConfigTenantID(c)
+	userID, _ := types.UserIDFromContext(c.Request.Context())
+	row, err := h.gov.AdoptPlatformSkill(c.Request.Context(), tenantID, c.Param("id"), userID)
+	if err != nil {
+		_ = c.Error(apperrors.NewBadRequestError(err.Error()))
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"success": true, "data": row})
+}
+
 func (h *SkillHandler) registerCatalogFromSource(c *gin.Context) {
 	var req skillSourceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

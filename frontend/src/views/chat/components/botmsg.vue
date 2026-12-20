@@ -90,6 +90,23 @@
                     :title="$t('agent.addToKnowledgeBase')">
                     <ChatActionIcon name="bookmark-add" />
                 </t-button>
+                <!-- 回答反馈：点赞即提交，点踩需选择原因；再次点击同一评分可撤销 -->
+                <t-tooltip v-if="feedbackMessageId" :content="$t('gov.feedback.helpful')" placement="top">
+                    <t-button size="small" :theme="feedbackRating === 'up' ? 'success' : 'default'"
+                        :variant="feedbackRating === 'up' ? 'base' : 'outline'" shape="round"
+                        :title="$t('gov.feedback.helpful')" :disabled="feedbackSubmitting"
+                        @click.stop="handleUpFeedback">
+                        <t-icon name="thumb-up" />
+                    </t-button>
+                </t-tooltip>
+                <t-tooltip v-if="feedbackMessageId" :content="$t('gov.feedback.notHelpful')" placement="top">
+                    <t-button size="small" :theme="feedbackRating === 'down' ? 'danger' : 'default'"
+                        :variant="feedbackRating === 'down' ? 'base' : 'outline'" shape="round"
+                        :title="$t('gov.feedback.notHelpful')" :disabled="feedbackSubmitting"
+                        @click.stop="openDownFeedback">
+                        <t-icon name="thumb-down" />
+                    </t-button>
+                </t-tooltip>
                 <!-- Skill artifact download: only shown when this reply's
                      assistant message actually recorded any generated files.
                      Emptiness is the default: the button stays hidden for
@@ -143,6 +160,20 @@
             :artifacts="liveArtifacts"
             :preview-index="artifactPreviewIndex"
         />
+        <t-dialog v-model:visible="showDownDialog" :header="$t('gov.feedback.notHelpful')" width="460px"
+            :confirm-btn="{ content: $t('gov.feedback.submit'), loading: feedbackSubmitting }"
+            :cancel-btn="$t('common.cancel')" @confirm="submitDownFeedback">
+            <div class="feedback-dialog">
+                <p class="feedback-dialog__label">{{ $t('gov.feedback.reasonsLabel') }}</p>
+                <t-radio-group v-model="feedbackReason" class="feedback-dialog__reasons">
+                    <t-radio v-for="code in FEEDBACK_REASONS" :key="code" :value="code">
+                        {{ t(`gov.feedback.reasons.${code}`) }}
+                    </t-radio>
+                </t-radio-group>
+                <t-textarea v-model="feedbackComment" :placeholder="$t('gov.feedback.commentPlaceholder')"
+                    :maxlength="500" />
+            </div>
+        </t-dialog>
     </div>
 </template>
 <script setup>
@@ -175,6 +206,7 @@ import { useI18n } from 'vue-i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useUIStore } from '@/stores/ui';
 import { useAssistantStore } from '@/stores/assistant';
+import { deleteMessageFeedback, submitMessageFeedback } from '@/api/gov';
 import {
     buildManualMarkdown,
     formatManualTitle,
@@ -481,6 +513,80 @@ const handleCopyAnswer = async () => {
     await copyWithToast(content, 'common.copySuccess', 'common.copyFailed');
 };
 
+// 回答反馈：落库到 message_feedback，同一条消息重复提交按覆盖处理。
+const FEEDBACK_REASONS = ['no_help', 'off_topic', 'outdated', 'not_found', 'wrong_citation', 'other'];
+const feedbackMessageId = computed(() => persistedAssistantId(props.session) || '');
+const feedbackRating = ref('');
+const feedbackSubmitting = ref(false);
+const showDownDialog = ref(false);
+const feedbackReason = ref('no_help');
+const feedbackComment = ref('');
+
+const handleUpFeedback = async () => {
+    const messageId = feedbackMessageId.value;
+    if (!messageId || feedbackSubmitting.value) return;
+    feedbackSubmitting.value = true;
+    try {
+        if (feedbackRating.value === 'up') {
+            await deleteMessageFeedback(messageId);
+            feedbackRating.value = '';
+        } else {
+            await submitMessageFeedback(messageId, { rating: 'up' });
+            feedbackRating.value = 'up';
+            MessagePlugin.success(t('gov.feedback.thanks'));
+        }
+    } catch (e) {
+        MessagePlugin.error(e?.message || t('common.operationFailed'));
+    } finally {
+        feedbackSubmitting.value = false;
+    }
+};
+
+const openDownFeedback = () => {
+    if (!feedbackMessageId.value || feedbackSubmitting.value) return;
+    if (feedbackRating.value === 'down') {
+        void handleRemoveDownFeedback();
+        return;
+    }
+    feedbackReason.value = 'no_help';
+    feedbackComment.value = '';
+    showDownDialog.value = true;
+};
+
+const handleRemoveDownFeedback = async () => {
+    const messageId = feedbackMessageId.value;
+    if (!messageId) return;
+    feedbackSubmitting.value = true;
+    try {
+        await deleteMessageFeedback(messageId);
+        feedbackRating.value = '';
+    } catch (e) {
+        MessagePlugin.error(e?.message || t('common.operationFailed'));
+    } finally {
+        feedbackSubmitting.value = false;
+    }
+};
+
+const submitDownFeedback = async () => {
+    const messageId = feedbackMessageId.value;
+    if (!messageId || feedbackSubmitting.value) return;
+    feedbackSubmitting.value = true;
+    try {
+        await submitMessageFeedback(messageId, {
+            rating: 'down',
+            reason_code: feedbackReason.value,
+            comment: feedbackComment.value.trim() || undefined,
+        });
+        feedbackRating.value = 'down';
+        showDownDialog.value = false;
+        MessagePlugin.success(t('gov.feedback.thanks'));
+    } catch (e) {
+        MessagePlugin.error(e?.message || t('common.operationFailed'));
+    } finally {
+        feedbackSubmitting.value = false;
+    }
+};
+
 // 添加到知识库
 const handleAddToKnowledge = () => {
     const content = getActualContent();
@@ -679,5 +785,25 @@ onBeforeUnmount(() => {
 :deep(.t-loading__gradient-conic) {
     background: conic-gradient(from 90deg at 50% 50%, #fff 0deg, #676767 360deg) !important;
 
+}
+</style>
+
+<style lang="less">
+.feedback-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    &__label {
+        margin: 0;
+        font-size: var(--app-text-md);
+        color: var(--td-text-color-secondary);
+    }
+
+    &__reasons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
 }
 </style>

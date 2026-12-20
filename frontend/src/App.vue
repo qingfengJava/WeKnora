@@ -118,13 +118,14 @@ const persistOIDCLoginResponse = async (response: any) => {
     await nextTick()
     if (result.ok) MessagePlugin.success(t('inviteRegister.joined'))
     else MessagePlugin.warning(t('inviteRegister.invalidBody'))
-    // 会话已有效，无论 token 是否兑换成功都进入应用。
-    router.replace('/platform/knowledge-bases')
+    // 会话已有效，无论 token 是否兑换成功都进入应用。等待导航落地后再
+    // 返回，避免调用方先弹出成功提示而页面仍停留在登录页。
+    await router.replace('/platform/knowledge-bases')
     return
   }
 
   await nextTick()
-  router.replace(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
+  await router.replace(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
 }
 
 const handleGlobalOIDCCallback = async () => {
@@ -298,7 +299,7 @@ html,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-size: 14px;
+  font-size: var(--app-text-base);
   font-family: var(--app-font-family);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

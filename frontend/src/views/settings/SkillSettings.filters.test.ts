@@ -40,6 +40,10 @@ async function fixture(initial: SkillCatalogItem[], host = false) {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, te: () => false }) },
     'tdesign-vue-next': { MessagePlugin: { error: assert.fail } },
     '@/stores/ui': { useUIStore: () => ({}) },
+    '@/api/gov': {
+      listSpacePlatformSkills: async () => [],
+      adoptPlatformSkill: async () => ({}),
+    },
     '@/stores/deploymentCapabilities': {
       useDeploymentCapabilitiesStore: () => ({
         ensureLoaded: async () => {},

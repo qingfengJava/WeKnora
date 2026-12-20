@@ -68,6 +68,46 @@ export function getCurrentLanguage(): string {
   return i18n.global.locale?.value || localStorage.getItem('locale') || 'zh-CN'
 }
 
+// 平台管理员后台编辑跨空间智能体时的作用域覆盖。
+// 设置后仅对智能体编辑器依赖与保存相关的工作区接口附加 X-Admin-Tenant-ID，
+// 后端中间件校验平台读写权限后切换到目标空间上下文；管理后台自己的接口不携带该头。
+let adminTenantOverride: number | null = null
+
+export function setAdminTenantOverride(tenantId: number | null): void {
+  adminTenantOverride = tenantId && tenantId > 0 ? tenantId : null
+}
+
+export function getAdminTenantOverride(): number | null {
+  return adminTenantOverride
+}
+
+const ADMIN_TENANT_SCOPED_PREFIXES = [
+  '/api/v1/agents',
+  '/api/v1/models',
+  '/api/v1/knowledge-bases',
+  '/api/v1/shared-knowledge-bases',
+  '/api/v1/organizations',
+  '/api/v1/shared-agents',
+  '/api/v1/web-search-providers',
+  '/api/v1/mcp-services',
+  '/api/v1/skills',
+  '/api/v1/sandbox-configs',
+  '/api/v1/im-channels',
+  '/api/v1/embed-channels',
+  '/api/v1/tenants/kv',
+  '/api/v1/system/capabilities',
+  '/api/v1/system/info',
+  '/api/v1/system/parser-engines',
+  '/api/v1/system/storage-engine-status',
+]
+
+function isAdminTenantScopedRequest(url: string): boolean {
+  const path = url.split('?')[0]
+  return ADMIN_TENANT_SCOPED_PREFIXES.some(
+    prefix => path === prefix || path.startsWith(`${prefix}/`),
+  )
+}
+
 
 instance.interceptors.request.use(
   (config) => {
@@ -99,6 +139,13 @@ instance.interceptors.request.use(
       const selectedTenantId = localStorage.getItem('weknora_selected_tenant_id');
       if (selectedTenantId) {
         config.headers["X-Tenant-ID"] = selectedTenantId;
+      }
+      if (
+        adminTenantOverride &&
+        typeof config.url === 'string' &&
+        isAdminTenantScopedRequest(config.url)
+      ) {
+        config.headers['X-Admin-Tenant-ID'] = String(adminTenantOverride);
       }
     }
     

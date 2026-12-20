@@ -243,6 +243,19 @@ func IsSystemAdminBuiltinOnlyFromContext(ctx context.Context) bool {
 	return ok && v
 }
 
+// WithAdminTenantOverride marks ctx as a request whose workspace scope was
+// switched to another workspace by a platform administrator.
+func WithAdminTenantOverride(ctx context.Context) context.Context {
+	return context.WithValue(ctx, AdminTenantOverrideContextKey, true)
+}
+
+// IsAdminTenantOverrideFromContext reports whether the request is running in
+// a platform-admin workspace override scope (X-Admin-Tenant-ID).
+func IsAdminTenantOverrideFromContext(ctx context.Context) bool {
+	v, ok := ctx.Value(AdminTenantOverrideContextKey).(bool)
+	return ok && v
+}
+
 // SessionTenantIDFromContext extracts the session-owner tenant ID from ctx.
 // Falls back to TenantIDFromContext when the session key is absent.
 func SessionTenantIDFromContext(ctx context.Context) (uint64, bool) {

@@ -12,6 +12,87 @@
     },
     "basePath": "/api/v1",
     "paths": {
+        "/admin/agents/kb-binding": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Bind/unbind a knowledge base on an agent (config.knowledge_bases)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/agents/{id}/reset": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Reset a workspace built-in agent to platform defaults (reason required)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Agent ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Owning workspace (composite key)",
+                        "name": "tenant_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Reset reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.adminAgentResetRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
         "/admin/memory/subjects": {
             "get": {
                 "description": "仅允许 JWT 登录的租户管理员或所有者访问；返回主体 UUID、开关、分类计数与最近活动时间，不返回记忆正文",
@@ -401,6 +482,183 @@
                         "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/internal_handler.MemoryAdminErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/overview/efficiency": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Overview efficiency KPIs (token efficiency, trend, department breakdown)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Lookback window (1-90, default 30)",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminEfficiency"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/skills": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Skill governance list: catalog, installs, agent usage, department grants",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernancePage"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/skills/agent-binding": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Bind/unbind a skill on an agent (config.selected_skills)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/skills/dept-share": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Share a workspace skill with a department org",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/skills/shares/{id}": {
+            "delete": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Revoke one skill department share",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Share ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/skills/toggle": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Console"
+                ],
+                "summary": "Enable/disable a workspace skill install",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     }
                 },
@@ -22280,7 +22538,7 @@
                 "summary": "Provision a builtin platform model (system admin)",
                 "parameters": [
                     {
-                        "description": "Model payload + reason",
+                        "description": "Model payload (+ optional reason)",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -22325,7 +22583,7 @@
                         "required": true
                     },
                     {
-                        "description": "Model payload + reason",
+                        "description": "Model payload (+ optional reason)",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -27055,6 +27313,9 @@
                 "agent_mode": {
                     "type": "string"
                 },
+                "avatar": {
+                    "type": "string"
+                },
                 "category": {
                     "type": "string"
                 },
@@ -27072,6 +27333,9 @@
                     "items": {
                         "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag"
                     }
+                },
+                "description": {
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"
@@ -27318,6 +27582,50 @@
                 }
             }
         },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminEfficiency": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "definitions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyDefinition"
+                    }
+                },
+                "departments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyDepartment"
+                    }
+                },
+                "messages": {
+                    "type": "integer"
+                },
+                "messages_per_session": {
+                    "type": "number"
+                },
+                "replies_per_k_tokens": {
+                    "type": "number"
+                },
+                "sessions": {
+                    "type": "integer"
+                },
+                "tokens": {
+                    "type": "integer"
+                },
+                "tokens_per_session": {
+                    "type": "number"
+                },
+                "trend": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyPoint"
+                    }
+                }
+            }
+        },
         "github_com_Tencent_WeKnora_internal_application_service.AdminIndirectExposure": {
             "type": "object",
             "properties": {
@@ -27414,6 +27722,9 @@
                         "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag"
                     }
                 },
+                "description": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -27483,11 +27794,25 @@
                 }
             }
         },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminModelCredentialMeta": {
+            "type": "object",
+            "properties": {
+                "configured": {
+                    "type": "boolean"
+                }
+            }
+        },
         "github_com_Tencent_WeKnora_internal_application_service.AdminModelItem": {
             "type": "object",
             "properties": {
                 "created_at": {
                     "type": "string"
+                },
+                "credentials": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelCredentialMeta"
+                    }
                 },
                 "description": {
                     "type": "string"
@@ -27507,6 +27832,9 @@
                 "name": {
                     "type": "string"
                 },
+                "parameters": {
+                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.ModelParameters"
+                },
                 "platform_enabled": {
                     "type": "boolean"
                 },
@@ -27523,6 +27851,9 @@
                     "type": "string"
                 },
                 "type": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -27658,6 +27989,128 @@
                 },
                 "version": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminSkillAgentRef": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "string"
+                },
+                "agent_name": {
+                    "type": "string"
+                },
+                "missing": {
+                    "type": "boolean"
+                },
+                "tenant_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceItem": {
+            "type": "object",
+            "properties": {
+                "agent_count": {
+                    "type": "integer"
+                },
+                "agent_refs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillAgentRef"
+                    }
+                },
+                "catalog_id": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "departments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag"
+                    }
+                },
+                "description": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "installed": {
+                    "type": "boolean"
+                },
+                "installed_count": {
+                    "type": "integer"
+                },
+                "missing": {
+                    "type": "boolean"
+                },
+                "missing_count": {
+                    "type": "integer"
+                },
+                "skill_name": {
+                    "type": "string"
+                },
+                "tenant_id": {
+                    "type": "integer"
+                },
+                "tenant_name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernancePage": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceItem"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceSummary"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceSummary": {
+            "type": "object",
+            "properties": {
+                "agent_bound": {
+                    "type": "integer"
+                },
+                "catalog_count": {
+                    "type": "integer"
+                },
+                "installed_count": {
+                    "type": "integer"
+                },
+                "missing_count": {
+                    "type": "integer"
+                },
+                "tenant_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -27966,6 +28419,66 @@
                     "type": "integer"
                 },
                 "started": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.EfficiencyDefinition": {
+            "type": "object",
+            "properties": {
+                "formula": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "refresh": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.EfficiencyDepartment": {
+            "type": "object",
+            "properties": {
+                "department_id": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sessions": {
+                    "type": "integer"
+                },
+                "tokens": {
+                    "type": "integer"
+                },
+                "tokens_per_session": {
+                    "type": "number"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_application_service.EfficiencyPoint": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "integer"
+                },
+                "sessions": {
+                    "type": "integer"
+                },
+                "tokens": {
                     "type": "integer"
                 }
             }
@@ -28885,12 +29398,21 @@
                     "type": "string",
                     "x-agent": true
                 },
+                "origin": {
+                    "description": "Origin distinguishes platform-published models (platform, read-only for\nworkspaces) from workspace-defined custom models (workspace) (S23).",
+                    "type": "string",
+                    "x-agent": true
+                },
                 "parameters": {
                     "allOf": [
                         {
                             "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.ModelParametersDTO"
                         }
                     ],
+                    "x-agent": true
+                },
+                "platform_enabled": {
+                    "type": "boolean",
                     "x-agent": true
                 },
                 "source": {
@@ -30112,7 +30634,20 @@
                 "model.platform_updated",
                 "usage.backfilled",
                 "kb.dept_granted",
-                "agent.dept_granted"
+                "agent.dept_granted",
+                "skill.dept_granted",
+                "skill.dept_revoked",
+                "skill.toggled",
+                "skill.agent_bound",
+                "skill.agent_unbound",
+                "agent.kb_bound",
+                "agent.kb_unbound",
+                "skill_catalog.published",
+                "skill_catalog.unpublished",
+                "skill_catalog.updated",
+                "skill_catalog.adopted",
+                "quality.issue_created",
+                "quality.issue_updated"
             ],
             "x-enum-varnames": [
                 "AuditActionMemorySubjectsListed",
@@ -30213,7 +30748,20 @@
                 "AuditActionModelPlatformUpdated",
                 "AuditActionUsageBackfilled",
                 "AuditActionKBDeptGranted",
-                "AuditActionAgentDeptGranted"
+                "AuditActionAgentDeptGranted",
+                "AuditActionSkillDeptGranted",
+                "AuditActionSkillDeptRevoked",
+                "AuditActionSkillToggled",
+                "AuditActionSkillAgentBound",
+                "AuditActionSkillAgentUnbound",
+                "AuditActionAgentKBBound",
+                "AuditActionAgentKBUnbound",
+                "AuditActionSkillCatalogPublished",
+                "AuditActionSkillCatalogUnpublished",
+                "AuditActionSkillCatalogUpdated",
+                "AuditActionSkillCatalogAdopted",
+                "AuditActionQualityIssueCreated",
+                "AuditActionQualityIssueUpdated"
             ]
         },
         "github_com_Tencent_WeKnora_internal_types.AuditLog": {
@@ -39134,7 +39682,7 @@
                     "type": "integer"
                 },
                 "is_secret": {
-                    "description": "IsSecret reserves UI affordances for P3 (mask + reveal-with-confirm).\nIn P1 every row is is_secret=false; service Update accepts the\ncolumn but does not yet enforce special handling.",
+                    "description": "IsSecret marks a value that is encrypted at rest (value holds an\nenc:v1 ciphertext JSON string) and masked in management API\nresponses by the service layer.",
                     "type": "boolean"
                 },
                 "key": {
@@ -46066,6 +46614,17 @@
                 }
             }
         },
+        "internal_handler.adminAgentResetRequest": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_handler.adminCategoryRequest": {
             "type": "object",
             "required": [
@@ -46164,9 +46723,6 @@
         },
         "internal_handler.adminPlatformModelRequest": {
             "type": "object",
-            "required": [
-                "reason"
-            ],
             "properties": {
                 "model": {
                     "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.Model"

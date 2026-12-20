@@ -14,6 +14,7 @@ test('phone login puts the form before the showcase and reserves room for the he
   assert.match(tabletStyles, /\.form-section\s*\{[\s\S]*?order:\s*-1;/)
 })
 
-test('narrow login headers use icon-only links to avoid overlapping the logo', () => {
-  assert.match(phoneStyles, /\.header-links\s*\{[\s\S]*?\.link-text\s*\{\s*display:\s*none;/)
+test('narrow login headers scale the logo down to stay clear of the form column', () => {
+  assert.match(tabletStyles, /\.header-logo\s*\{[\s\S]*?\.logo-image\s*\{\s*width:\s*80px;/)
+  assert.match(phoneStyles, /\.header-logo\s*\{[\s\S]*?\.logo-image\s*\{\s*width:\s*70px;/)
 })

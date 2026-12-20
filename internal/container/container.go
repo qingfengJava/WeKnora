@@ -747,6 +747,17 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// Platform admin console (cross-tenant governance, read-only v1).
 	must(container.Provide(service.NewAdminResourceService))
 	must(container.Provide(handler.NewAdminConsoleHandler))
+	// S22-S27: workspace governance service + handler (skill catalog, workspace
+	// detail/artifacts, quality observability, evaluation, issues).
+	must(container.Provide(func(
+		db *gorm.DB, audit interfaces.AuditLogService,
+		sessionSvc interfaces.SessionService, cfg *config.Config,
+	) *service.GovernanceService {
+		svc := service.NewGovernanceService(db, audit, sessionSvc, cfg)
+		svc.StartQualityAggregationScheduler(context.Background())
+		return svc
+	}))
+	must(container.Provide(handler.NewGovernanceHandler))
 	// T+1 usage aggregation scheduler (phase 3 S18): daily counters for the
 	// governance pages, first start backfills the last 30 days.
 	must(container.Provide(service.NewUsageAggregationScheduler))
@@ -835,9 +846,9 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewCustomAgentHandler))
 	must(container.Provide(handler.NewUserResourceFavoriteHandler))
 	must(container.Provide(func(
-		s *service.TenantSkillService, agents interfaces.AgentShareService,
+		s *service.TenantSkillService, agents interfaces.AgentShareService, gov *service.GovernanceService,
 	) *handler.SkillHandler {
-		return handler.NewSkillHandler(s, s, agents)
+		return handler.NewSkillHandler(s, s, agents).WithGovernance(gov)
 	}))
 	must(container.Provide(handler.NewOrganizationHandler))
 	must(container.Provide(handler.NewMemoryHandler))

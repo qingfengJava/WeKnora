@@ -103,7 +103,7 @@ var versionedSQLiteColumns = map[string][]string{
 	"models":        {"platform_enabled"}, // 000060
 }
 
-const expectedSQLiteMigrationVersion = 61
+const expectedSQLiteMigrationVersion = 67
 
 func TestSQLiteMigrationsCreateVersionedSchema(t *testing.T) {
 	repoRoot := sqliteRepoRoot(t)
@@ -119,6 +119,9 @@ func TestSQLiteMigrationsCreateVersionedSchema(t *testing.T) {
 
 	for _, table := range versionedSQLiteTables {
 		require.Truef(t, sqliteTableExists(t, db, table), "SQLite migrations must create table %s", table)
+	}
+	for _, table := range []string{"platform_config_policies", "quality_policy_changes"} {
+		require.Falsef(t, sqliteTableExists(t, db, table), "SQLite migrations must drop table %s", table)
 	}
 	for table, columns := range versionedSQLiteColumns {
 		for _, column := range columns {

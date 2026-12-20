@@ -1,0 +1,1 @@
+-- No-op: removed policy tables and permission seeds are not restored by rollback.

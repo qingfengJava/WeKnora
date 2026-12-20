@@ -16,6 +16,10 @@ import (
 // grants: only agents living in enterprise workspaces accept grants.
 var ErrAgentNotEnterprise = errors.New("only enterprise agents can be granted to departments")
 
+// ErrAgentResetNotBuiltin is returned when a reset-default request targets a
+// workspace-built agent instead of a built-in one.
+var ErrAgentResetNotBuiltin = errors.New("only built-in agents can be reset to platform defaults")
+
 // AdminAgentQuery filters the agent governance list.
 type AdminAgentQuery struct {
 	TenantID     uint64
@@ -47,6 +51,8 @@ func (q AdminAgentQuery) normalized() AdminAgentQuery {
 type AdminAgentGovernanceItem struct {
 	ID              string              `json:"id"`
 	Name            string              `json:"name"`
+	Description     string              `json:"description"`
+	Avatar          string              `json:"avatar"`
 	TenantID        uint64              `json:"tenant_id"`
 	TenantName      string              `json:"tenant_name"`
 	Category        string              `json:"category"`
@@ -106,12 +112,17 @@ func (s *AdminResourceService) ListAgentGovernance(ctx context.Context, q AdminA
 	if q.TenantID != 0 {
 		dbQ = dbQ.Where("tenant_id = ?", q.TenantID)
 	}
-	if q.Keyword != "" {
-		dbQ = dbQ.Where("LOWER(name) LIKE ?", likePattern(q.Keyword))
-	}
 	var rows []types.CustomAgent
 	if err := dbQ.Find(&rows).Error; err != nil {
 		return nil, err
+	}
+	// Built-in rows are seeded with the locale active at first run; overlay
+	// the current request locale before keyword filtering and display so the
+	// admin console shows the same localized names as the workspace UI.
+	for i := range rows {
+		if types.IsBuiltinAgentID(rows[i].ID) {
+			types.ApplyBuiltinAgentLocalization(ctx, &rows[i])
+		}
 	}
 
 	tenantInfo := s.agentTenantInfoMap(ctx)
@@ -148,12 +159,15 @@ func (s *AdminResourceService) ListAgentGovernance(ctx context.Context, q AdminA
 		}
 	}
 
-	matches := func(a *types.CustomAgent) bool {
+	matches := func(a *types.CustomAgent, source string) bool {
 		info := tenantInfo[a.TenantID]
-		if q.Category != "" && info.Category != q.Category {
+		if q.Category != "" && agentGovernanceScope(source, info.Category) != q.Category {
 			return false
 		}
 		if q.DepartmentID != "" && !deptKeys[builtinAgentKey(a.TenantID, a.ID)] {
+			return false
+		}
+		if q.Keyword != "" && !strings.Contains(strings.ToLower(a.Name), strings.ToLower(q.Keyword)) {
 			return false
 		}
 		return true
@@ -167,33 +181,36 @@ func (s *AdminResourceService) ListAgentGovernance(ctx context.Context, q AdminA
 			if inDB[builtinAgentKey(tid, builtinID)] {
 				continue
 			}
-			a := types.GetBuiltinAgent(builtinID, tid)
+			a := types.GetBuiltinAgentWithContext(ctx, builtinID, tid)
 			if a == nil {
 				continue
 			}
 			a.EnsureDefaults()
-			if q.Keyword != "" && !strings.Contains(strings.ToLower(a.Name), strings.ToLower(q.Keyword)) {
-				continue
-			}
-			if !matches(a) {
+			if !matches(a, "builtin") {
 				continue
 			}
 			items = append(items, agentGovernanceItem(a, "builtin", tenantInfo))
 		}
 	}
 	custom := make([]types.CustomAgent, 0, len(rows))
+	customSources := make(map[string]string, len(rows))
 	for _, a := range rows {
-		if !matches(&a) {
+		source := "custom"
+		if types.IsBuiltinAgentID(a.ID) {
+			source = "customized"
+		}
+		if !matches(&a, source) {
 			continue
 		}
 		custom = append(custom, a)
+		customSources[builtinAgentKey(a.TenantID, a.ID)] = source
 	}
 	sort.Slice(custom, func(i, j int) bool { return custom[i].UpdatedAt.After(custom[j].UpdatedAt) })
 	for i := range custom {
 		a := &custom[i]
-		source := "custom"
-		if types.IsBuiltinAgentID(a.ID) {
-			source = "customized"
+		source := customSources[builtinAgentKey(a.TenantID, a.ID)]
+		if source == "" {
+			source = "custom"
 		}
 		items = append(items, agentGovernanceItem(a, source, tenantInfo))
 	}
@@ -219,10 +236,24 @@ func (s *AdminResourceService) ListAgentGovernance(ctx context.Context, q AdminA
 	return &AdminAgentGovernancePage{Items: pageItems, Total: total, Page: q.Page, PageSize: q.PageSize, Summary: summary}, nil
 }
 
+// agentGovernanceScope decides which console tab owns an agent:
+// built-in templates and customized built-ins are enterprise-governed assets
+// even when instantiated inside a personal workspace; only agents created by
+// personal-workspace members count as personal custom agents.
+func agentGovernanceScope(source, tenantCategory string) string {
+	if source == "builtin" || source == "customized" {
+		return types.TenantCategoryEnterprise
+	}
+	if tenantCategory == types.TenantCategoryPersonal {
+		return types.TenantCategoryPersonal
+	}
+	return types.TenantCategoryEnterprise
+}
+
 func agentGovernanceItem(a *types.CustomAgent, source string, tenantInfo map[uint64]agentTenantInfo) AdminAgentGovernanceItem {
 	info := tenantInfo[a.TenantID]
 	return AdminAgentGovernanceItem{
-		ID: a.ID, Name: a.Name, TenantID: a.TenantID,
+		ID: a.ID, Name: a.Name, Description: a.Description, Avatar: a.Avatar, TenantID: a.TenantID,
 		TenantName: info.Name, Category: info.Category,
 		CreatorID: a.CreatedBy, Source: source, IsBuiltin: types.IsBuiltinAgentID(a.ID),
 		AgentMode: string(a.Config.AgentMode), KBSelectionMode: a.Config.KBSelectionMode,
@@ -329,14 +360,17 @@ func (s *AdminResourceService) agentGovernanceSummary(ctx context.Context, tenan
 	inDB := make(map[string]bool, len(rows))
 	for _, a := range rows {
 		inDB[builtinAgentKey(a.TenantID, a.ID)] = true
-		switch tenantInfo[a.TenantID].Category {
-		case types.TenantCategoryEnterprise:
-			out.EnterpriseCount++
-		default:
+		source := "custom"
+		if types.IsBuiltinAgentID(a.ID) {
+			source = "customized"
+		}
+		if agentGovernanceScope(source, tenantInfo[a.TenantID].Category) == types.TenantCategoryPersonal {
 			out.PersonalCount++
+		} else {
+			out.EnterpriseCount++
 		}
 	}
-	for tid, info := range tenantInfo {
+	for tid := range tenantInfo {
 		for _, builtinID := range types.GetBuiltinAgentIDs() {
 			if inDB[builtinAgentKey(tid, builtinID)] {
 				continue
@@ -346,11 +380,9 @@ func (s *AdminResourceService) agentGovernanceSummary(ctx context.Context, tenan
 			if types.GetBuiltinAgent(builtinID, tid) == nil {
 				continue
 			}
-			if info.Category == types.TenantCategoryEnterprise {
-				out.EnterpriseCount++
-			} else {
-				out.PersonalCount++
-			}
+			// Virtual built-ins are enterprise-governed assets regardless of
+			// which workspace category they appear in.
+			out.EnterpriseCount++
 		}
 	}
 	if err := s.db.WithContext(ctx).Model(&types.TenantSkillEntity{}).Count(&out.SkillCount).Error; err != nil {
@@ -373,7 +405,7 @@ func (s *AdminResourceService) GetAgentGovernanceDetail(ctx context.Context, ten
 		if !errors.Is(err, gorm.ErrRecordNotFound) || !types.IsBuiltinAgentID(agentID) {
 			return nil, err
 		}
-		virtual := types.GetBuiltinAgent(agentID, tenantID)
+		virtual := types.GetBuiltinAgentWithContext(ctx, agentID, tenantID)
 		if virtual == nil {
 			return nil, gorm.ErrRecordNotFound
 		}
@@ -381,6 +413,7 @@ func (s *AdminResourceService) GetAgentGovernanceDetail(ctx context.Context, ten
 		agent = *virtual
 		source = "builtin"
 	} else if types.IsBuiltinAgentID(agent.ID) {
+		types.ApplyBuiltinAgentLocalization(ctx, &agent)
 		source = "customized"
 	}
 	tenantInfo := s.agentTenantInfoMap(ctx)
@@ -401,6 +434,51 @@ func (s *AdminResourceService) GetAgentGovernanceDetail(ctx context.Context, ten
 		trend = []UsagePoint{}
 	}
 	return &AdminAgentDetail{Item: items[0], Bindings: bindings, UsageTrend: trend, SystemPrompt: agent.Config.SystemPrompt}, nil
+}
+
+// ResetAgentToDefault removes the workspace's customized configuration record
+// for a built-in agent so the registry default takes effect again. The delete
+// is hard-deleted and scoped by tenant because built-in agent ids repeat
+// across workspaces; the built-in agent itself stays available virtually.
+func (s *AdminResourceService) ResetAgentToDefault(
+	ctx context.Context, tenantID uint64, agentID, reason, actor string,
+) error {
+	if !types.IsBuiltinAgentID(agentID) {
+		return ErrAgentResetNotBuiltin
+	}
+	var agent types.CustomAgent
+	if err := s.db.WithContext(ctx).
+		Where("id = ? AND tenant_id = ?", agentID, tenantID).
+		First(&agent).Error; err != nil {
+		return err
+	}
+	if !agent.IsBuiltin {
+		return ErrAgentResetNotBuiltin
+	}
+	if err := s.db.WithContext(ctx).Unscoped().
+		Where("id = ? AND tenant_id = ? AND is_builtin = ?", agentID, tenantID, true).
+		Delete(&types.CustomAgent{}).Error; err != nil {
+		return err
+	}
+	if s.audit != nil {
+		details := types.JSON(nil)
+		if b, err := json.Marshal(map[string]any{
+			"name": agent.Name, "builtin": true, "reset_to_default": true,
+			"reason": reason, "via": "platform_admin",
+		}); err == nil {
+			details = types.JSON(b)
+		}
+		_ = s.audit.Log(ctx, &types.AuditLog{
+			TenantID:    tenantID,
+			ActorUserID: actor,
+			Action:      types.AuditActionAgentUpdated,
+			TargetType:  "agent",
+			TargetID:    agentID,
+			Outcome:     types.AuditOutcomeSuccess,
+			Details:     details,
+		})
+	}
+	return nil
 }
 
 // GrantAgentToDepartment shares an enterprise agent into a department org

@@ -29,6 +29,17 @@ func recordResourceActivity(
 	if tenantID == 0 {
 		return
 	}
+	// Platform administrators editing another workspace run in an override
+	// scope; mark the audit row so governance can tell admin edits apart from
+	// workspace-member edits.
+	if types.IsAdminTenantOverrideFromContext(ctx) {
+		marked := make(map[string]any, len(details)+1)
+		for key, value := range details {
+			marked[key] = value
+		}
+		marked["via"] = "platform_admin"
+		details = marked
+	}
 	var detailJSON types.JSON
 	if len(details) > 0 {
 		if b, err := json.Marshal(details); err == nil {

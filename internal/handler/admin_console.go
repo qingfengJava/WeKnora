@@ -599,10 +599,10 @@ func (h *AdminConsoleHandler) ToggleAdminModelOpen(c *gin.Context) {
 	}
 }
 
-// adminPlatformModelRequest wraps the model payload plus the operator reason.
+// adminPlatformModelRequest wraps the model payload plus an optional operator reason.
 type adminPlatformModelRequest struct {
 	Model  types.Model `json:"model"`
-	Reason string      `json:"reason" binding:"required"`
+	Reason string      `json:"reason"`
 }
 
 // CreateAdminPlatformModel godoc
@@ -610,14 +610,14 @@ type adminPlatformModelRequest struct {
 // @Tags         Admin Console
 // @Accept       json
 // @Produce      json
-// @Param        body body adminPlatformModelRequest true "Model payload + reason"
+// @Param        body body adminPlatformModelRequest true "Model payload (+ optional reason)"
 // @Success      200 {object} service.AdminModelItem
 // @Security     Bearer
 // @Router       /system/admin/models [post]
 func (h *AdminConsoleHandler) CreateAdminPlatformModel(c *gin.Context) {
 	var req adminPlatformModelRequest
-	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Reason) == "" || req.Model.Name == "" {
-		c.Error(apperrors.NewBadRequestError("model.name and reason are required"))
+	if err := c.ShouldBindJSON(&req); err != nil || req.Model.Name == "" {
+		c.Error(apperrors.NewBadRequestError("model.name is required"))
 		return
 	}
 	actor, _ := types.UserIDFromContext(c.Request.Context())
@@ -635,7 +635,7 @@ func (h *AdminConsoleHandler) CreateAdminPlatformModel(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        id path string true "Model ID"
-// @Param        body body adminPlatformModelRequest true "Model payload + reason"
+// @Param        body body adminPlatformModelRequest true "Model payload (+ optional reason)"
 // @Success      200 {object} map[string]interface{}
 // @Security     Bearer
 // @Router       /system/admin/models/{id} [put]
@@ -646,8 +646,8 @@ func (h *AdminConsoleHandler) UpdateAdminPlatformModel(c *gin.Context) {
 		return
 	}
 	var req adminPlatformModelRequest
-	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Reason) == "" {
-		c.Error(apperrors.NewBadRequestError("reason is required"))
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.Error(apperrors.NewBadRequestError("invalid request body"))
 		return
 	}
 	req.Model.ID = id
@@ -1035,6 +1035,52 @@ func (h *AdminConsoleHandler) GetAdminAgentDetail(c *gin.Context) {
 		c.Error(apperrors.NewNotFoundError("agent not found"))
 	default:
 		c.Error(apperrors.NewInternalServerError("Failed to load agent detail").WithDetails(err.Error()))
+	}
+}
+
+// adminAgentResetRequest carries the mandatory audit reason for resetting a
+// workspace's built-in agent customization.
+type adminAgentResetRequest struct {
+	Reason string `json:"reason" binding:"required"`
+}
+
+// ResetAdminAgentToDefault removes the workspace customization of a built-in
+// agent so the platform default configuration applies again.
+// @Summary      Reset a workspace built-in agent to platform defaults (reason required)
+// @Tags         Admin Console
+// @Accept       json
+// @Produce      json
+// @Param        id path string true "Agent ID"
+// @Param        tenant_id query int true "Owning workspace (composite key)"
+// @Param        body body adminAgentResetRequest true "Reset reason"
+// @Success      200 {object} map[string]interface{}
+// @Security     Bearer
+// @Router       /admin/agents/{id}/reset [post]
+func (h *AdminConsoleHandler) ResetAdminAgentToDefault(c *gin.Context) {
+	agentID := strings.TrimSpace(c.Param("id"))
+	tenantID, err := strconv.ParseUint(c.Query("tenant_id"), 10, 64)
+	if agentID == "" || err != nil || tenantID == 0 {
+		c.Error(apperrors.NewBadRequestError("agent id and tenant_id are required"))
+		return
+	}
+	var req adminAgentResetRequest
+	if bindErr := c.ShouldBindJSON(&req); bindErr != nil || strings.TrimSpace(req.Reason) == "" {
+		c.Error(apperrors.NewBadRequestError("reason is required"))
+		return
+	}
+	actor, _ := types.UserIDFromContext(c.Request.Context())
+	err = h.resourceSvc.ResetAgentToDefault(
+		c.Request.Context(), tenantID, agentID, strings.TrimSpace(req.Reason), actor,
+	)
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, gin.H{"success": true, "agent_id": agentID, "tenant_id": tenantID})
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		c.Error(apperrors.NewNotFoundError("customized agent configuration not found"))
+	case errors.Is(err, service.ErrAgentResetNotBuiltin):
+		c.Error(apperrors.NewBadRequestError(err.Error()))
+	default:
+		c.Error(apperrors.NewInternalServerError("Failed to reset agent configuration").WithDetails(err.Error()))
 	}
 }
 

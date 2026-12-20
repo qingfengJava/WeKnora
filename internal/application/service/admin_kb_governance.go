@@ -62,6 +62,7 @@ type AdminKBGovernanceItem struct {
 	ID             string           `json:"id"`
 	Name           string           `json:"name"`
 	Type           string           `json:"type"`
+	Description    string           `json:"description"`
 	TenantID       uint64           `json:"tenant_id"`
 	TenantName     string           `json:"tenant_name"`
 	Category       string           `json:"category"`
@@ -102,7 +103,7 @@ type AdminKBDetail struct {
 	UsageTrend []UsagePoint          `json:"usage_trend"`
 }
 
-const kbGovernanceColumns = "kb.id, kb.name, kb.type, kb.tenant_id, t.name AS tenant_name, t.category, " +
+const kbGovernanceColumns = "kb.id, kb.name, kb.type, kb.description, kb.tenant_id, t.name AS tenant_name, t.category, " +
 	"kb.creator_id, u.username AS creator_name, " +
 	"(SELECT COUNT(*) FROM knowledges k WHERE k.knowledge_base_id = kb.id AND k.deleted_at IS NULL) AS knowledge_count, " +
 	"kb.created_at, kb.updated_at"

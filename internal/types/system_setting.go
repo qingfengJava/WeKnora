@@ -35,9 +35,9 @@ type SystemSetting struct {
 	// data-only change.
 	Category    string `gorm:"type:varchar(32);not null"  json:"category"`
 	Description string `gorm:"type:text;not null;default:''" json:"description"`
-	// IsSecret reserves UI affordances for P3 (mask + reveal-with-confirm).
-	// In P1 every row is is_secret=false; service Update accepts the
-	// column but does not yet enforce special handling.
+	// IsSecret marks a value that is encrypted at rest (value holds an
+	// enc:v1 ciphertext JSON string) and masked in management API
+	// responses by the service layer.
 	IsSecret bool `gorm:"not null;default:false"  json:"is_secret"`
 	// RequiresRestart reserves UI affordances for P3 (banner "this
 	// change won't take effect until the next restart"). In P1 the

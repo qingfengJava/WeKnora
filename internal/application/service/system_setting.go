@@ -93,6 +93,11 @@ type settingSpec struct {
 	// (e.g. asynq worker pool size). The UI shows a restart badge; the
 	// service persists the flag on first write.
 	RequiresRestart bool
+	// Secret marks values that must be encrypted at rest and redacted on
+	// every read path (management APIs, summaries, audit logs). Only
+	// meaningful for "string" specs. Writes fail closed when SYSTEM_AES_KEY
+	// is missing instead of silently persisting plaintext.
+	Secret bool
 }
 
 // registry pins the set of legal keys. Expanding it is a deliberate,
@@ -161,8 +166,9 @@ var registry = map[string]settingSpec{
 		Description: "是否启用复杂密码。开启后密码必须包含大小写字母、数字和特殊字符。" +
 			"修改后立即生效，只影响新注册用户或新密码修改/重置操作。特殊字符包含：!@#$%^&*()_+-=[]{}|;:,.<>?",
 	},
-	// 飞书（Lark）企业身份接入。app_secret 属于敏感配置：通用设置接口只对
-	// 系统管理员开放，控制台的飞书专用接口读取时一律返回掩码，写入才接受明文。
+	// 飞书（Lark）企业身份接入。app_secret 属于敏感配置：落库使用
+	// AES-256-GCM 加密（Secret: true），通用设置接口只对系统管理员开放，
+	// 控制台的飞书专用接口读取时一律返回掩码，写入才接受明文。
 	"feishu.app_id": {
 		Type:        "string",
 		EnvName:     "FEISHU_APP_ID",
@@ -175,7 +181,8 @@ var registry = map[string]settingSpec{
 		EnvName:     "FEISHU_APP_SECRET",
 		Default:     "",
 		Category:    "feishu",
-		Description: "飞书企业自建应用的 App Secret。仅系统管理员可读写，控制台展示为掩码。",
+		Secret:      true,
+		Description: "飞书企业自建应用的 App Secret。仅系统管理员可读写，加密存储且控制台展示为掩码。",
 	},
 	"feishu.region": {
 		Type:        "string",
@@ -478,6 +485,7 @@ func (s *systemSettingService) preload(ctx context.Context) {
 		logger.Warnf(ctx, "[system_settings] preload failed, falling back to per-request DB reads: %v", err)
 		return
 	}
+	s.encryptLegacySecrets(ctx, rows)
 	s.mu.Lock()
 	for _, row := range rows {
 		s.cache[row.Key] = row
@@ -749,13 +757,23 @@ func (s *systemSettingService) GetInt(ctx context.Context, key string, envName s
 }
 
 // GetString resolves a string setting. Same priority + degradation as GetInt.
+// Secret settings are decrypted transparently; legacy plaintext rows still
+// read as-is so upgrades never strand an existing credential.
 func (s *systemSettingService) GetString(ctx context.Context, key string, envName string, def string) string {
 	if raw, ok := s.resolveRaw(ctx, key); ok {
-		var v string
-		if err := json.Unmarshal(raw, &v); err == nil {
-			return v
+		spec, known := registry[key]
+		if known && spec.Secret {
+			if v, parsed := readSecretString(ctx, key, raw); parsed {
+				return v
+			}
+			logger.Warnf(ctx, "[system_settings] %q: cannot parse secret value as string, falling back", key)
+		} else {
+			var v string
+			if err := json.Unmarshal(raw, &v); err == nil {
+				return v
+			}
+			logger.Warnf(ctx, "[system_settings] %q: cannot parse %s as string, falling back", key, string(raw))
 		}
-		logger.Warnf(ctx, "[system_settings] %q: cannot parse %s as string, falling back", key, string(raw))
 	}
 	if envName != "" {
 		if v := os.Getenv(envName); v != "" {
@@ -847,7 +865,7 @@ func SummarizeSystemSettings(rows []*types.SystemSetting, key string) []types.Sy
 			Key: row.Key, ValueType: spec.Type, Category: spec.Category,
 			Description: spec.Description, RequiresRestart: spec.RequiresRestart, Enum: spec.Enum, ValueHidden: true,
 		}
-		if !row.IsSecret && json.Valid(row.Value) && len(row.Value) <= 4096 {
+		if !row.IsSecret && !spec.Secret && json.Valid(row.Value) && len(row.Value) <= 4096 {
 			// Check the value against the declared type before returning it.
 			var value any
 			decoder := json.NewDecoder(bytes.NewReader(row.Value))
@@ -900,6 +918,7 @@ func (s *systemSettingService) List(ctx context.Context) ([]*types.SystemSetting
 			if isBootstrapDefaultRow(row, spec) {
 				row.Value = s.fallbackJSONForSpec(key, spec)
 			}
+			maskSecretSettingRow(row, spec)
 			out = append(out, row)
 			delete(byKey, key)
 			continue
@@ -940,6 +959,7 @@ func (s *systemSettingService) Get(ctx context.Context, key string) (*types.Syst
 		if isBootstrapDefaultRow(row, spec) {
 			row.Value = s.fallbackJSONForSpec(key, spec)
 		}
+		maskSecretSettingRow(row, spec)
 		return row, nil
 	}
 	return s.virtualSetting(key, spec), nil
@@ -950,17 +970,19 @@ func (s *systemSettingService) virtualSetting(key string, spec settingSpec) *typ
 	if category == "" {
 		category = "general"
 	}
-	return &types.SystemSetting{
+	row := &types.SystemSetting{
 		Key:             key,
 		Value:           s.fallbackJSONForSpec(key, spec),
 		ValueType:       spec.Type,
 		Category:        category,
 		Description:     spec.Description,
-		IsSecret:        false,
+		IsSecret:        spec.Secret,
 		RequiresRestart: spec.RequiresRestart,
 		LastModifiedBy:  "",
 		Enum:            spec.Enum,
 	}
+	maskSecretSettingRow(row, spec)
+	return row
 }
 
 func (s *systemSettingService) fallbackJSONForSpec(key string, spec settingSpec) types.JSON {
@@ -1097,6 +1119,19 @@ func (s *systemSettingService) Update(ctx context.Context, key string, rawValue 
 		return nil, fmt.Errorf("invalid value for %q: %w", key, err)
 	}
 
+	// Secret values are validated as plaintext above, then encrypted
+	// before persistence so the DB never holds the raw credential.
+	if spec.Secret {
+		plain, _ := rawValue.(string)
+		if plain == secretSettingMask {
+			return nil, fmt.Errorf("invalid value for %q: masked placeholder cannot be saved as a secret", key)
+		}
+		encoded, err = encodeSecretForStorage(key, plain)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	// Capture pre-image for the audit log — pulled fresh, not from
 	// any cache, so concurrent admin edits race-fairly (last writer
 	// wins, audit reflects what was actually replaced).
@@ -1108,7 +1143,6 @@ func (s *systemSettingService) Update(ctx context.Context, key string, rawValue 
 		oldValue = prev.Value
 		category = prev.Category
 		description = prev.Description
-		isSecret = prev.IsSecret
 		requiresRestart = prev.RequiresRestart
 	} else {
 		// First-write path: derive category/description from registry
@@ -1121,6 +1155,9 @@ func (s *systemSettingService) Update(ctx context.Context, key string, rawValue 
 		description = spec.Description
 		requiresRestart = spec.RequiresRestart
 	}
+	// Registry membership is authoritative for secrecy; never trust a
+	// possibly hand-edited is_secret column to downgrade a secret key.
+	isSecret = spec.Secret
 
 	row := &types.SystemSetting{
 		Key:             key,
@@ -1155,7 +1192,9 @@ func (s *systemSettingService) Update(ctx context.Context, key string, rawValue 
 
 	// Update local cache inline so this replica's next read sees the
 	// new value without waiting for the pubsub roundtrip. Other replicas
-	// pick it up via publishChange below.
+	// pick it up via publishChange below. Cache keeps the stored
+	// ciphertext so GetString can decrypt it; only the response copy is
+	// masked below.
 	s.mu.Lock()
 	s.cache[key] = persisted
 	s.mu.Unlock()
@@ -1164,7 +1203,16 @@ func (s *systemSettingService) Update(ctx context.Context, key string, rawValue 
 	s.dispatchSideEffects(ctx, key)
 
 	s.publishChange(ctx, key)
-	s.emitChangeAudit(ctx, key, spec.Type, oldValue, encoded)
+	auditOld, auditNew := oldValue, encoded
+	if spec.Secret {
+		auditOld, auditNew = secretSettingAuditMask, secretSettingAuditMask
+	}
+	s.emitChangeAudit(ctx, key, spec.Type, auditOld, auditNew)
+	if spec.Secret {
+		response := *persisted
+		maskSecretSettingRow(&response, spec)
+		return &response, nil
+	}
 	return persisted, nil
 }
 
@@ -1209,7 +1257,11 @@ func (s *systemSettingService) Reset(ctx context.Context, key string) error {
 	// is intentionally null to flag this as a reset (vs an Update
 	// which always writes a concrete new_value).
 	if deleted && prev != nil {
-		s.emitChangeAudit(ctx, key, spec.Type, prev.Value, nil)
+		oldValue := prev.Value
+		if spec.Secret {
+			oldValue = secretSettingAuditMask
+		}
+		s.emitChangeAudit(ctx, key, spec.Type, oldValue, nil)
 	}
 	return nil
 }
@@ -1528,5 +1580,118 @@ func coerceToStringSlice(rawValue any) ([]string, error) {
 		return out, nil
 	default:
 		return nil, fmt.Errorf("expected string array, got %T", rawValue)
+	}
+}
+
+// secretSettingMask mirrors the Feishu console's read-back placeholder so a
+// client echoing the value back without editing keeps the stored secret.
+const secretSettingMask = "********"
+
+// secretSettingAuditMask replaces secret values in audit log details.
+var secretSettingAuditMask = types.JSON(`"[REDACTED]"`)
+
+// maskSecretSettingRow enforces registry-driven secrecy on a response row:
+// the secret flag comes from the registry (not from stale DB data) and a
+// configured value is replaced with a mask so neither plaintext nor
+// ciphertext leaves the service boundary. An unconfigured secret stays
+// visibly empty so operators can tell "not set" from "set".
+func maskSecretSettingRow(row *types.SystemSetting, spec settingSpec) {
+	if row == nil {
+		return
+	}
+	row.IsSecret = spec.Secret
+	if !spec.Secret {
+		return
+	}
+	var stored string
+	if err := json.Unmarshal(row.Value, &stored); err != nil || stored == "" {
+		row.Value = types.JSON(`""`)
+		return
+	}
+	row.Value = types.JSON(`"` + secretSettingMask + `"`)
+}
+
+// encodeSecretForStorage encrypts a non-empty secret and returns the JSON
+// string encoding persisted in system_settings.value. Empty input stays empty
+// so operators can explicitly clear a credential. Missing SYSTEM_AES_KEY is
+// an error rather than a silent plaintext write.
+func encodeSecretForStorage(key, plaintext string) (types.JSON, error) {
+	if plaintext == "" {
+		return encodeForType("string", "")
+	}
+	aesKey := utils.GetAESKey()
+	if aesKey == nil {
+		return nil, fmt.Errorf("SYSTEM_AES_KEY is not configured; cannot store secret setting %q", key)
+	}
+	cipher, err := utils.EncryptAESGCMAlways(plaintext, aesKey)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt secret setting %q: %w", key, err)
+	}
+	return encodeForType("string", cipher)
+}
+
+// readSecretString decrypts a stored secret for runtime readers. Legacy
+// plaintext rows (without the enc:v1: prefix) still read as-is so upgrades
+// never strand existing credentials; ciphertext that cannot be decrypted
+// (missing or rotated SYSTEM_AES_KEY) reads as empty instead of leaking the
+// ciphertext to callers.
+func readSecretString(ctx context.Context, key string, raw types.JSON) (string, bool) {
+	var stored string
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		return "", false
+	}
+	if stored == "" {
+		return "", true
+	}
+	plain, ok := utils.DecryptStoredSecretLenient(stored)
+	if !ok {
+		logger.Warnf(ctx, "[system_settings] %q: encrypted secret cannot be decrypted; verify SYSTEM_AES_KEY", key)
+		return "", true
+	}
+	return plain, true
+}
+
+// encryptLegacySecrets upgrades rows written before secret settings were
+// encrypted at rest. Best-effort: failures log and leave the value readable
+// as legacy plaintext so the deployment keeps working; the next successful
+// preload (or an explicit re-save) completes the migration.
+func (s *systemSettingService) encryptLegacySecrets(ctx context.Context, rows []*types.SystemSetting) {
+	migrated := 0
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		spec, ok := registry[row.Key]
+		if !ok || !spec.Secret || spec.Type != "string" {
+			continue
+		}
+		var stored string
+		if err := json.Unmarshal(row.Value, &stored); err != nil {
+			logger.Warnf(ctx, "[system_settings] %q: cannot inspect secret value for encryption: %v", row.Key, err)
+			continue
+		}
+		needsEncryption := stored != "" && !strings.HasPrefix(stored, utils.EncPrefix)
+		if !needsEncryption && row.IsSecret {
+			continue
+		}
+		updated := *row
+		updated.IsSecret = true
+		if needsEncryption {
+			encoded, err := encodeSecretForStorage(row.Key, stored)
+			if err != nil {
+				logger.Warnf(ctx, "[system_settings] %q: legacy secret left unencrypted: %v", row.Key, err)
+				continue
+			}
+			updated.Value = encoded
+		}
+		if err := s.repo.Upsert(ctx, &updated); err != nil {
+			logger.Warnf(ctx, "[system_settings] %q: failed to persist encrypted secret: %v", row.Key, err)
+			continue
+		}
+		*row = updated
+		migrated++
+	}
+	if migrated > 0 {
+		logger.Infof(ctx, "[system_settings] migrated %d secret setting(s) to encrypted storage", migrated)
 	}
 }

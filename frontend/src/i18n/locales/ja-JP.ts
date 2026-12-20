@@ -1,4 +1,4 @@
-import common from './ja-JP/common.ts'
+﻿import common from './ja-JP/common.ts'
 import auth from './ja-JP/auth.ts'
 import chat from './ja-JP/chat.ts'
 import agent from './ja-JP/agent.ts'
@@ -8,6 +8,7 @@ import model from './ja-JP/model.ts'
 import settings from './ja-JP/settings.ts'
 import system from './ja-JP/system.ts'
 import admin from './ja-JP/admin.ts'
+import gov from './ja-JP/gov.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...admin,
+  ...gov,
 }

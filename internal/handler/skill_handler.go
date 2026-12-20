@@ -29,6 +29,15 @@ type SkillHandler struct {
 	// disables the shared-agent path (and with it the @Skill picker for shared
 	// agents) rather than falling back to the caller's own workspace.
 	agents access.SharedAgentLookup
+	// gov backs S22 platform skill catalog reads/adoption; nil in tests that
+	// only exercise the picker.
+	gov *service.GovernanceService
+}
+
+// WithGovernance attaches the governance service to the skill handler.
+func (h *SkillHandler) WithGovernance(gov *service.GovernanceService) *SkillHandler {
+	h.gov = gov
+	return h
 }
 
 type skillCatalogService interface {

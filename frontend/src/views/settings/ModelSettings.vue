@@ -87,100 +87,118 @@
         <div v-else-if="!loading && filteredModels.length === 0 && !authStore.hasRole('admin')" class="empty-state">
           <t-empty :description="emptyHint" />
         </div>
-        <div v-else-if="!loading" class="model-grid">
-          <div v-for="model in filteredModels" :key="`${model._modelType}-${model.id}`" class="model-card" :class="[
-            `model-card--${model._modelType}`,
-            {
-              'model-card--builtin': model.isBuiltin,
-              'model-card--clickable': isModelCardClickable(model),
-            },
-          ]" :role="isModelCardClickable(model) ? 'button' : undefined"
-            :tabindex="isModelCardClickable(model) ? 0 : undefined"
-            @click="onModelCardClick($event, model._modelType, model)"
-            @keydown.enter="onModelCardClick($event, model._modelType, model)">
-            <div class="model-card__badge" :aria-label="typeLabel(model._modelType)">
-              <t-icon :name="typeIcon(model._modelType)" size="16px" />
+        <div v-else-if="!loading" class="model-groups">
+          <section v-for="group in modelGroups" :key="group.key" class="model-group">
+            <div class="model-group__head">
+              <h3 class="model-group__title">{{ group.title }}</h3>
+              <span v-if="group.key === 'platform'" class="model-group__tag">
+                <t-icon name="lock-on" size="12px" /> {{ $t('gov.common.readOnly') }}
+              </span>
+              <span class="model-group__hint">{{ group.hint }}</span>
             </div>
-            <div class="model-card__body">
-              <div class="model-card__header">
-                <h3 class="model-card__title" :title="modelDisplayName(model)">{{ modelDisplayName(model) }}</h3>
-                <span v-if="model.isBuiltin" class="model-card__lock" :title="$t('modelSettings.builtinTag')"
-                  :aria-label="$t('modelSettings.builtinTag')">
-                  <t-icon :name="authStore.isSystemAdmin ? 'edit-1' : 'lock-on'" />
-                </span>
-                <div v-if="canManageModel(model)" class="model-card__actions" @click.stop>
-                  <t-dropdown :options="getModelOptions(model._modelType, model)" placement="bottom-right" attach="body"
-                    trigger="click"
-                    @click="(data: any) => handleMenuAction({ value: data.value }, model._modelType, model)">
-                    <t-button variant="text" shape="square" size="small" class="model-card__action-btn model-card__more"
-                      :aria-label="$t('modelSettings.moreActions')">
-                      <t-icon name="ellipsis" />
-                    </t-button>
-                  </t-dropdown>
-                  <t-popconfirm
-                    v-if="canDeleteModel(model)"
-                    :content="$t('modelSettings.confirmDelete', { name: modelDisplayName(model) })"
-                    :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-                    :cancel-btn="{ content: $t('common.cancel') }"
-                    placement="bottom-right"
-                    @confirm="deleteModel(model._modelType, model.id)"
-                  >
-                    <t-tooltip :content="$t('common.delete')" placement="top">
-                      <t-button
-                        theme="danger"
-                        shape="square"
-                        variant="text"
-                        size="small"
-                        class="model-card__action-btn model-card__delete"
-                        :aria-label="$t('common.delete')"
-                        @click.stop
+            <p v-if="group.models.length === 0 && group.key === 'platform'" class="model-group__empty">
+              {{ $t('gov.model.emptyPlatform') }}
+            </p>
+            <p v-else-if="group.models.length === 0 && group.key === 'workspace' && !authStore.hasRole('admin')"
+              class="model-group__empty">
+              {{ $t('gov.model.emptyWorkspace') }}
+            </p>
+            <div v-if="group.models.length > 0 || (group.key === 'workspace' && authStore.hasRole('admin'))" class="model-grid">
+              <div v-for="model in group.models" :key="`${model._modelType}-${model.id}`" class="model-card" :class="[
+                `model-card--${model._modelType}`,
+                {
+                  'model-card--builtin': model.isBuiltin,
+                  'model-card--clickable': isModelCardClickable(model),
+                },
+              ]" :role="isModelCardClickable(model) ? 'button' : undefined"
+                :tabindex="isModelCardClickable(model) ? 0 : undefined"
+                @click="onModelCardClick($event, model._modelType, model)"
+                @keydown.enter="onModelCardClick($event, model._modelType, model)">
+                <div class="model-card__badge" :aria-label="typeLabel(model._modelType)">
+                  <t-icon :name="typeIcon(model._modelType)" size="16px" />
+                </div>
+                <div class="model-card__body">
+                  <div class="model-card__header">
+                    <h3 class="model-card__title" :title="modelDisplayName(model)">{{ modelDisplayName(model) }}</h3>
+                    <span v-if="model.isBuiltin" class="model-card__lock" :title="$t('modelSettings.builtinTag')"
+                      :aria-label="$t('modelSettings.builtinTag')">
+                      <t-icon :name="authStore.isSystemAdmin ? 'edit-1' : 'lock-on'" />
+                    </span>
+                    <div v-if="canManageModel(model)" class="model-card__actions" @click.stop>
+                      <t-dropdown :options="getModelOptions(model._modelType, model)" placement="bottom-right" attach="body"
+                        trigger="click"
+                        @click="(data: any) => handleMenuAction({ value: data.value }, model._modelType, model)">
+                        <t-button variant="text" shape="square" size="small" class="model-card__action-btn model-card__more"
+                          :aria-label="$t('modelSettings.moreActions')">
+                          <t-icon name="ellipsis" />
+                        </t-button>
+                      </t-dropdown>
+                      <t-popconfirm
+                        v-if="canDeleteModel(model)"
+                        :content="$t('modelSettings.confirmDelete', { name: modelDisplayName(model) })"
+                        :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
+                        :cancel-btn="{ content: $t('common.cancel') }"
+                        placement="bottom-right"
+                        @confirm="deleteModel(model._modelType, model.id)"
                       >
-                        <template #icon><t-icon name="delete" /></template>
-                      </t-button>
-                    </t-tooltip>
-                  </t-popconfirm>
+                        <t-tooltip :content="$t('common.delete')" placement="top">
+                          <t-button
+                            theme="danger"
+                            shape="square"
+                            variant="text"
+                            size="small"
+                            class="model-card__action-btn model-card__delete"
+                            :aria-label="$t('common.delete')"
+                            @click.stop
+                          >
+                            <template #icon><t-icon name="delete" /></template>
+                          </t-button>
+                        </t-tooltip>
+                      </t-popconfirm>
+                    </div>
+                  </div>
+                  <p class="model-card__subtitle">
+                    <span class="model-card__vendor">
+                      <img v-if="vendorIcon(model)" :src="vendorIcon(model)" class="model-card__vendor-icon" alt="" />
+                      <span>{{ vendorLabel(model) }}</span>
+                    </span>
+                    <template v-if="model._modelType === 'embedding' && model.dimension">
+                      <span class="model-card__sep">·</span>
+                      <span>{{ $t('model.editor.dimensionLabel') }} {{ model.dimension }}</span>
+                    </template>
+                    <template v-if="model._modelType === 'chat' || model._modelType === 'vllm'">
+                      <span class="model-card__sep">·</span>
+                      <span
+                        class="model-card__ctx"
+                        :class="{ 'model-card__ctx--default': isDefaultContextWindow(model.contextWindow) }"
+                        :title="contextWindowTitle(model.contextWindow)"
+                      >{{ formatContextWindow(model.contextWindow) }}</span>
+                    </template>
+                    <template v-if="(model._modelType === 'chat' && model.supportsVision)
+                      || (model._modelType === 'embedding' && model.capabilities?.input?.includes('image'))">
+                      <span class="model-card__sep">·</span>
+                      <span class="model-card__vision" :title="$t('model.editor.supportsVisionLabel')"
+                        :aria-label="$t('model.editor.supportsVisionLabel')">
+                        <t-icon name="image" size="12px" />
+                      </span>
+                    </template>
+                  </p>
                 </div>
               </div>
-              <p class="model-card__subtitle">
-                <span class="model-card__vendor">
-                  <img v-if="vendorIcon(model)" :src="vendorIcon(model)" class="model-card__vendor-icon" alt="" />
-                  <span>{{ vendorLabel(model) }}</span>
+              <button
+                v-if="group.key === 'workspace' && authStore.hasRole('admin')"
+                type="button"
+                class="model-card model-card--add"
+                data-guide="settings-add-model"
+                @click="openAddDialog"
+              >
+                <span class="model-card--add__icon" aria-hidden="true">
+                  <add-icon />
                 </span>
-                <template v-if="model._modelType === 'embedding' && model.dimension">
-                  <span class="model-card__sep">·</span>
-                  <span>{{ $t('model.editor.dimensionLabel') }} {{ model.dimension }}</span>
-                </template>
-                <template v-if="model._modelType === 'chat' || model._modelType === 'vllm'">
-                  <span class="model-card__sep">·</span>
-                  <span
-                    class="model-card__ctx"
-                    :class="{ 'model-card__ctx--default': isDefaultContextWindow(model.contextWindow) }"
-                    :title="contextWindowTitle(model.contextWindow)"
-                  >{{ formatContextWindow(model.contextWindow) }}</span>
-                </template>
-                <template v-if="(model._modelType === 'chat' && model.supportsVision)
-                  || (model._modelType === 'embedding' && model.capabilities?.input?.includes('image'))">
-                  <span class="model-card__sep">·</span>
-                  <span class="model-card__vision" :title="$t('model.editor.supportsVisionLabel')"
-                    :aria-label="$t('model.editor.supportsVisionLabel')">
-                    <t-icon name="image" size="12px" />
-                  </span>
-                </template>
-              </p>
+                <span class="model-card--add__label">{{ $t('gov.common.addCustom') }}</span>
+              </button>
             </div>
-          </div>
-          <button
-            v-if="authStore.hasRole('admin')"
-            type="button"
-            class="model-card model-card--add"
-            data-guide="settings-add-model"
-            @click="openAddDialog"
-          >
-            <span class="model-card--add__icon" aria-hidden="true">
-              <add-icon />
-            </span>
-            <span class="model-card--add__label">{{ $t('modelSettings.actions.addModel') }}</span>
-          </button>
+          </section>
         </div>
       </t-loading>
     </div>
@@ -425,6 +443,8 @@ function convertToLegacyFormat(model: ModelConfig) {
     dimension: model.parameters.embedding_parameters?.dimension,
     supportsDimensionOverride: model.parameters.embedding_parameters?.supports_dimension_override || false,
     isBuiltin: model.is_builtin || false,
+    origin: model.origin || (model.is_builtin ? 'platform' : 'workspace'),
+    platformEnabled: model.platform_enabled !== false,
     supportsVision: model.parameters.supports_vision || false,
     contextWindow: model.parameters.context_window || undefined,
     maxConcurrency: model.parameters.max_concurrency,
@@ -459,6 +479,22 @@ const modelTypeTabs = computed(() => [
 ])
 
 const countByType = (type: ModelType) => allLegacyModels.value.filter(m => m._modelType === type).length
+
+// split cards into platform-published (read-only) and workspace custom groups
+const modelGroups = computed(() => [
+  {
+    key: 'platform',
+    title: t('gov.common.platformOpen'),
+    hint: t('gov.model.platformHint'),
+    models: filteredModels.value.filter((model) => model.isBuiltin),
+  },
+  {
+    key: 'workspace',
+    title: t('gov.common.workspaceCustom'),
+    hint: t('gov.model.customHint'),
+    models: filteredModels.value.filter((model) => !model.isBuiltin),
+  },
+])
 
 // 类型徽章图标。沿用 TDesign 自带 icon name，避免再引第三方图标包。
 const typeIcon = (type: ModelType): string => {
@@ -578,6 +614,7 @@ const loadModels = async () => {
 
 // 打开添加对话框；类型在抽屉内选择，此处仅按当前 Tab 预填默认值
 const openAddDialog = () => {
+  if (!authStore.hasRole('admin')) return
   currentModelType.value = activeTypeFilter.value === 'all' ? 'chat' : activeTypeFilter.value
   editingModel.value = null
   showDialog.value = true
@@ -1495,5 +1532,50 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
+}
+</style>
+
+<style scoped>
+.model-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.model-group__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  margin-bottom: var(--app-space-2);
+}
+
+.model-group__title {
+  margin: 0;
+  font-size: var(--app-text-base);
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+}
+
+.model-group__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--app-space-1);
+  border: 1px solid var(--td-component-stroke);
+  border-radius: var(--app-radius-xs);
+  font-size: var(--app-text-xs);
+  color: var(--td-text-color-secondary);
+}
+
+.model-group__hint {
+  font-size: var(--app-text-sm);
+  color: var(--td-text-color-placeholder);
+}
+
+.model-group__empty {
+  margin: 0 0 var(--app-space-2);
+  font-size: var(--app-text-sm);
+  color: var(--td-text-color-secondary);
 }
 </style>

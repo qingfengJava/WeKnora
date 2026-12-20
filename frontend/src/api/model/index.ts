@@ -91,6 +91,10 @@ export interface ModelConfig {
   is_default?: boolean;
   default_for?: string[];
   is_builtin?: boolean;
+  // S23: platform-published models are read-only for workspaces; origin is a
+  // computed helper returned by the backend DTO (platform | workspace).
+  origin?: 'platform' | 'workspace';
+  platform_enabled?: boolean;
   status?: string;
   // Per-field configured? metadata from the main response. For builtin
   // models it is returned only to system administrators.

@@ -1,4 +1,5 @@
 import { del, get, getDown, post, put } from '@/utils/request'
+import type { ModelConfig } from '@/api/model'
 
 /** 管理后台（平台超管）跨租户治理 API。v1 全部只读。 */
 export interface AdminPage<T> {
@@ -198,6 +199,21 @@ export interface AdminTenantUsage {
   skill_count: number
   storage_used_bytes: number
   storage_quota: number
+  member_count?: number
+  custom_model_count?: number
+  session_count?: number
+  token_count?: number
+  quality?: {
+    retrieval_requests: number
+    hit_rate: number
+    no_citation_rate: number
+    fallback_rate: number
+    downvote_rate: number
+    effective_rate: number
+    tokens_per_effective: number
+  }
+  risk_flags?: string[]
+  last_active_at?: string | null
 }
 
 /** 冻结空间：四条鉴权路径（会话/API key/embed/MCP）全部拒绝。超管专属。 */
@@ -340,6 +356,7 @@ export interface AdminKBGovernanceItem {
   id: string
   name: string
   type: string
+  description: string
   tenant_id: number
   tenant_name: string
   category: 'personal' | 'shared' | 'enterprise'
@@ -414,6 +431,8 @@ export function grantAdminKBDeptShare(
 export interface AdminAgentGovernanceItem {
   id: string
   name: string
+  description: string
+  avatar: string
   tenant_id: number
   tenant_name: string
   category: 'personal' | 'shared' | 'enterprise'
@@ -489,6 +508,19 @@ export function grantAdminAgentDeptShare(
   ).then(() => undefined)
 }
 
+/** 恢复内置智能体为平台默认配置（删除目标空间定制记录；理由必填，记审计）。 */
+export function resetAdminAgentToDefault(
+  agentId: string,
+  tenantId: number,
+  reason: string,
+): Promise<void> {
+  return post<{ success: boolean }>(
+    `/api/v1/admin/agents/${agentId}/reset`,
+    { reason },
+    { params: { tenant_id: tenantId } },
+  ).then(() => undefined)
+}
+
 export function getAdminKBBindings(id: string): Promise<AdminKBBindings> {
   return get<AdminKBBindings>(`/api/v1/admin/bindings/knowledge-bases/${id}`)
 }
@@ -506,6 +538,8 @@ export interface AdminModelItem {
   type: string
   source: string
   description: string
+  parameters: ModelConfig['parameters']
+  credentials?: Record<string, { configured: boolean }>
   is_builtin: boolean
   managed_by: string
   platform_enabled: boolean
@@ -513,6 +547,7 @@ export interface AdminModelItem {
   tenant_id: number
   tenant_name?: string
   created_at: string
+  updated_at: string
 }
 
 export interface AdminModelsInventory {
@@ -525,9 +560,9 @@ export function listAdminModels(): Promise<AdminModelsInventory> {
   return get<AdminModelsInventory>('/api/v1/admin/models')
 }
 
-/** 开放/关闭平台模型（超管专属；关闭只影响新选择）。 */
+/** 开放/关闭平台模型（仅影响新选择）。 */
 export function toggleAdminModelOpen(id: string, enabled: boolean, reason: string): Promise<void> {
-  return put<{ success: boolean }>(`/api/v1/system/admin/models/${id}/open`, { enabled, reason }).then(
+  return put<{ success: boolean }>(`/api/v1/admin/models/${id}/open`, { enabled, reason }).then(
     () => undefined,
   )
 }
@@ -535,26 +570,20 @@ export function toggleAdminModelOpen(id: string, enabled: boolean, reason: strin
 export interface AdminPlatformModelPayload {
   name: string
   display_name?: string
-  type: string
-  source: string
+  type: ModelConfig['type']
+  source: ModelConfig['source']
   description?: string
-  parameters?: { base_url?: string; api_key?: string }
+  parameters: ModelConfig['parameters']
 }
 
-/** 接入平台模型（超管专属）。 */
-export function createAdminPlatformModel(model: AdminPlatformModelPayload, reason: string): Promise<void> {
-  return post<{ success: boolean }>('/api/v1/system/admin/models', { model, reason }).then(() => undefined)
+/** 接入平台模型（管理视角统一接入）。 */
+export function createAdminPlatformModel(model: AdminPlatformModelPayload): Promise<void> {
+  return post<{ success: boolean }>('/api/v1/admin/models', { model }).then(() => undefined)
 }
 
-/** 编辑平台模型共享配置（超管专属）。 */
-export function updateAdminPlatformModel(
-  id: string,
-  model: AdminPlatformModelPayload,
-  reason: string,
-): Promise<void> {
-  return put<{ success: boolean }>(`/api/v1/system/admin/models/${id}`, { model, reason }).then(
-    () => undefined,
-  )
+/** 编辑平台模型共享配置（管理视角统一维护）。 */
+export function updateAdminPlatformModel(id: string, model: AdminPlatformModelPayload): Promise<void> {
+  return put<{ success: boolean }>(`/api/v1/admin/models/${id}`, { model }).then(() => undefined)
 }
 
 export interface AdminDeptOrg {
@@ -935,4 +964,159 @@ export function removePlatformRoleMembers(code: string, userIds: string[]): Prom
   return post<{ success: boolean }>(`/api/v1/admin/roles/${code}/users/remove`, {
     user_ids: userIds,
   }).then(() => undefined)
+}
+
+// ---------------------------------------------------------------------------
+// S21 概览效率指标
+// ---------------------------------------------------------------------------
+
+export interface AdminEfficiencyDefinition {
+  key: string
+  name: string
+  formula: string
+  source: string
+  refresh: string
+}
+
+export interface AdminEfficiencyPoint {
+  date: string
+  sessions: number
+  messages: number
+  tokens: number
+}
+
+export interface AdminEfficiencyDepartment {
+  department_id: string
+  name: string
+  sessions: number
+  messages: number
+  tokens: number
+  tokens_per_session: number
+}
+
+export interface AdminEfficiency {
+  days: number
+  sessions: number
+  messages: number
+  tokens: number
+  tokens_per_session: number
+  replies_per_k_tokens: number
+  messages_per_session: number
+  trend: AdminEfficiencyPoint[]
+  departments: AdminEfficiencyDepartment[]
+  definitions: AdminEfficiencyDefinition[]
+}
+
+/** 概览效率指标（Token 效率、趋势、部门横比、指标口径）。 */
+export function getAdminEfficiency(days = 30): Promise<AdminEfficiency> {
+  return get<AdminEfficiency>('/api/v1/admin/overview/efficiency', { params: { days } })
+}
+
+// ---------------------------------------------------------------------------
+// S21 技能治理
+// ---------------------------------------------------------------------------
+
+export interface AdminSkillAgentRef {
+  agent_id: string
+  agent_name: string
+  tenant_id: number
+  missing: boolean
+}
+
+export interface AdminSkillGovernanceItem {
+  catalog_id: string
+  skill_name: string
+  version: string
+  description: string
+  tenant_id: number
+  tenant_name: string
+  category: 'personal' | 'shared' | 'enterprise'
+  installed: boolean
+  installed_count: number
+  enabled: boolean
+  agent_count: number
+  missing: boolean
+  missing_count: number
+  agent_refs: AdminSkillAgentRef[]
+  departments: AdminDeptGrantTag[]
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminSkillGovernanceSummary {
+  catalog_count: number
+  installed_count: number
+  tenant_count: number
+  agent_bound: number
+  missing_count: number
+}
+
+export interface AdminSkillGovernancePage {
+  items: AdminSkillGovernanceItem[]
+  total: number
+  page: number
+  page_size: number
+  summary: AdminSkillGovernanceSummary
+}
+
+export interface AdminSkillGovernanceQuery {
+  tenant_id?: number
+  keyword?: string
+  category?: 'personal' | 'shared' | 'enterprise'
+  department_id?: string
+  page?: number
+  page_size?: number
+}
+
+/** 技能治理清单（目录 + 安装 + 智能体使用 + 部门授权）。 */
+export function listAdminSkillGovernance(q: AdminSkillGovernanceQuery): Promise<AdminSkillGovernancePage> {
+  return get<AdminSkillGovernancePage>('/api/v1/admin/skills', { params: q })
+}
+
+/** 启停某空间下的技能安装记录（理由必填）。 */
+export function toggleAdminSkill(payload: {
+  tenant_id: number
+  skill_name: string
+  enabled: boolean
+  reason: string
+}): Promise<void> {
+  return post<{ success: boolean }>('/api/v1/admin/skills/toggle', payload).then(() => undefined)
+}
+
+/** 技能开放给部门组织（重复授权=更新权限）。 */
+export function grantAdminSkillDeptShare(payload: {
+  tenant_id: number
+  skill_name: string
+  organization_id: string
+  permission: 'viewer' | 'editor'
+  reason: string
+}): Promise<void> {
+  return post<{ success: boolean }>('/api/v1/admin/skills/dept-share', payload).then(() => undefined)
+}
+
+/** 撤销技能部门授权。 */
+export function revokeAdminSkillShare(shareId: string, reason: string): Promise<void> {
+  return del<{ success: boolean }>(`/api/v1/admin/skills/shares/${shareId}`, { reason }).then(() => undefined)
+}
+
+/** 绑定/解绑技能到智能体。 */
+export function bindAdminSkillAgent(payload: {
+  tenant_id: number
+  agent_id: string
+  skill_name: string
+  bound: boolean
+  reason: string
+}): Promise<void> {
+  return post<{ success: boolean }>('/api/v1/admin/skills/agent-binding', payload).then(() => undefined)
+}
+
+/** 绑定/解绑知识库到智能体。 */
+export function bindAdminAgentKB(payload: {
+  tenant_id: number
+  agent_id: string
+  knowledge_base_id: string
+  bound: boolean
+  reason: string
+}): Promise<void> {
+  return post<{ success: boolean }>('/api/v1/admin/agents/kb-binding', payload).then(() => undefined)
 }

@@ -787,6 +787,9 @@ func (s *sessionService) KnowledgeQAByEvent(ctx context.Context,
 				"reason":      "search_nothing",
 				"strategy":    string(chatManage.FallbackStrategy),
 			})
+			// S25: record the empty-retrieval fallback as a quality trace so
+			// "no hit / fallback" answers show up in the quality dashboard.
+			emitRetrievalTrace(ctx, chatManage, true)
 			s.handleFallbackResponse(ctx, chatManage)
 			return nil
 		}
@@ -812,6 +815,9 @@ func (s *sessionService) KnowledgeQAByEvent(ctx context.Context,
 		"total_stages":      len(eventList),
 		"total_duration_ms": time.Since(pipelineStart).Milliseconds(),
 	})
+	// S25: emit the retrieval trace asynchronously; it must never block the
+	// answer path or change the pipeline result.
+	emitRetrievalTrace(ctx, chatManage, false)
 	return nil
 }
 

@@ -1,4 +1,4 @@
-import common from './en-US/common.ts'
+﻿import common from './en-US/common.ts'
 import auth from './en-US/auth.ts'
 import chat from './en-US/chat.ts'
 import agent from './en-US/agent.ts'
@@ -8,6 +8,7 @@ import model from './en-US/model.ts'
 import settings from './en-US/settings.ts'
 import system from './en-US/system.ts'
 import admin from './en-US/admin.ts'
+import gov from './en-US/gov.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...admin,
+  ...gov,
 }

@@ -86,11 +86,15 @@ func RegisterSkillRoutes(r *gin.RouterGroup, skillHandler *handler.SkillHandler,
 		// Catalog reads are Viewer+ so the agent editor can show uninstalled skills.
 		skills.GET("/catalog", g.Viewer(), skillHandler.ListCatalog)
 		skills.GET("/catalog/:id", g.Viewer(), skillHandler.GetCatalog)
+		// S22: platform-published skills are read-only for workspaces; adopting
+		// (copying into the workspace catalog) is Admin+ like other catalog writes.
+		skills.GET("/platform-catalog", g.Viewer(), skillHandler.ListPlatformCatalog)
 	}
 	// Catalog writes bake into sandbox images; scoped API keys cannot hold them.
 	catalogWrite := g.apiKeyGroup(r.Group("/skills/catalog"), apiKeyFullAccess())
 	{
 		catalogWrite.POST("", g.Admin(), skillHandler.RegisterCatalog)
+		catalogWrite.POST("/platform/:id/adopt", g.Admin(), skillHandler.AdoptPlatformSkill)
 		catalogWrite.POST("/:id/install", g.Admin(), skillHandler.InstallCatalog)
 		catalogWrite.GET("/:id/files", g.Admin(), skillHandler.ListCatalogFiles)
 		catalogWrite.GET("/:id/files/content", g.Admin(), skillHandler.GetCatalogFile)

@@ -1,7 +1,8 @@
 <template>
   <Teleport to="body">
     <Transition name="settings-modal-shell">
-      <div v-if="visible" class="settings-modal-shell settings-overlay" :class="overlayClass" :style="{ zIndex }"
+      <div v-if="visible" class="settings-modal-shell settings-overlay"
+        :class="[overlayClass, { 'settings-modal-shell--drawer': presentation === 'drawer' }]" :style="{ zIndex }"
         @click.self="emit('close')">
         <div class="settings-modal" role="dialog" aria-modal="true" :aria-label="title">
           <div v-if="loading" class="editor-initializing" role="status" :aria-label="$t('common.loading')">
@@ -95,6 +96,8 @@ withDefaults(
     overlayClass?: string
     navGuide?: string
     navItemGuidePrefix?: string
+    /** 居中弹窗（默认）或右侧抽屉形态；抽屉用于管理后台跨空间编辑等长表单场景 */
+    presentation?: 'center' | 'drawer'
   }>(),
   {
     modelValue: '',
@@ -104,6 +107,7 @@ withDefaults(
     overlayClass: '',
     navGuide: '',
     navItemGuidePrefix: '',
+    presentation: 'center',
   },
 )
 
@@ -134,6 +138,20 @@ function showBadge(item: SettingsModalNavItem): boolean {
 }
 
 .settings-modal-shell {
+  &.settings-modal-shell--drawer {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+
+    .settings-modal {
+      width: min(1080px, 92vw);
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      border-radius: var(--app-radius-xl) 0 0 var(--app-radius-xl);
+    }
+  }
+
   .settings-modal {
     position: relative;
     width: 100%;
@@ -409,6 +427,34 @@ function showBadge(item: SettingsModalNavItem): boolean {
   .settings-modal {
     transform: scale(0.95);
     opacity: 0;
+  }
+}
+
+// 右侧抽屉形态：从视口右侧滑入/滑出，覆盖默认的居中缩放动画
+.settings-modal-shell--drawer.settings-modal-shell-enter-active,
+.settings-modal-shell--drawer.settings-modal-shell-leave-active {
+  transition: opacity var(--app-motion-base) ease;
+
+  .settings-modal {
+    transition: transform var(--app-motion-base) ease;
+    will-change: transform;
+  }
+}
+
+.settings-modal-shell--drawer.settings-modal-shell-enter-from .settings-modal,
+.settings-modal-shell--drawer.settings-modal-shell-leave-to .settings-modal {
+  transform: translateX(100%);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal-shell--drawer.settings-modal-shell-enter-active,
+  .settings-modal-shell--drawer.settings-modal-shell-leave-active {
+    transition: none;
+
+    .settings-modal {
+      transition: none;
+    }
   }
 }
 </style>

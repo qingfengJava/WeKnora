@@ -36,17 +36,27 @@ type AdminDeptUsageRank struct {
 }
 
 // AdminTenantUsage is one workspace row of the tenant governance table.
+// S24 adds member/session/model/quality summaries, risk flags and activity so
+// the workspace list answers "what is inside each workspace and how is it
+// used" without opening every workspace.
 type AdminTenantUsage struct {
-	TenantID         uint64 `json:"tenant_id"`
-	Name             string `json:"name"`
-	Status           string `json:"status"`
-	Category         string `json:"category"`
-	KBCount          int64  `json:"kb_count"`
-	KnowledgeCount   int64  `json:"knowledge_count"`
-	AgentCount       int64  `json:"agent_count"`
-	SkillCount       int64  `json:"skill_count"`
-	StorageUsedBytes int64  `json:"storage_used_bytes"`
-	StorageQuota     int64  `json:"storage_quota"`
+	TenantID         uint64              `json:"tenant_id"`
+	Name             string              `json:"name"`
+	Status           string              `json:"status"`
+	Category         string              `json:"category"`
+	KBCount          int64               `json:"kb_count"`
+	KnowledgeCount   int64               `json:"knowledge_count"`
+	AgentCount       int64               `json:"agent_count"`
+	SkillCount       int64               `json:"skill_count"`
+	StorageUsedBytes int64               `json:"storage_used_bytes"`
+	StorageQuota     int64               `json:"storage_quota"`
+	MemberCount      int64               `json:"member_count"`
+	CustomModelCount int64               `json:"custom_model_count"`
+	SessionCount     int64               `json:"session_count"`
+	TokenCount       int64               `json:"token_count"`
+	Quality          *TenantQualityBrief `json:"quality,omitempty"`
+	RiskFlags        []string            `json:"risk_flags"`
+	LastActiveAt     *time.Time          `json:"last_active_at"`
 }
 
 func (s *AdminResourceService) count(ctx context.Context, model interface{}, where ...interface{}) int64 {
@@ -270,5 +280,7 @@ func (s *AdminResourceService) ListTenantUsage(ctx context.Context, q AdminResou
 			StorageQuota:     t.StorageQuota,
 		})
 	}
+	// S24: batch-enrich member/session/model/quality summaries and risk flags.
+	enrichTenantUsageRows(ctx, s.db, items, time.Now().AddDate(0, 0, -30))
 	return &AdminPage{Items: items, Total: total, Page: q.Page, PageSize: q.PageSize}, nil
 }

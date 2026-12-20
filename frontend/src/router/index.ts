@@ -298,9 +298,58 @@ const router = createRouter({
           component: () => import('../views/admin/AdminTenants.vue'),
         },
         {
+          path: 'tenants/:id',
+          name: 'adminTenantDetail',
+          component: () => import('../views/admin/AdminTenantDetail.vue'),
+        },
+        {
+          path: 'skill-catalog',
+          redirect: { path: '/admin/skills', query: { tab: 'catalog' } },
+        },
+        {
+          path: 'quality/overview',
+          name: 'adminQualityOverview',
+          component: () => import('../views/admin/AdminQualityOverview.vue'),
+        },
+        {
+          path: 'quality/samples',
+          name: 'adminQualitySamples',
+          component: () => import('../views/admin/AdminQualitySamples.vue'),
+        },
+        {
+          path: 'quality/feedback',
+          name: 'adminQualityFeedback',
+          component: () => import('../views/admin/AdminQualityFeedback.vue'),
+        },
+        {
+          path: 'quality/issues',
+          name: 'adminQualityIssues',
+          component: () => import('../views/admin/AdminQualityIssues.vue'),
+        },
+        {
+          path: 'evaluation/datasets',
+          name: 'adminEvalDatasets',
+          component: () => import('../views/admin/AdminEvalDatasets.vue'),
+        },
+        {
+          path: 'evaluation/tasks',
+          name: 'adminEvalTasks',
+          component: () => import('../views/admin/AdminEvalTasks.vue'),
+        },
+        {
           path: 'settings',
           name: 'adminSettings',
           component: () => import('../views/admin/AdminSettings.vue'),
+        },
+        {
+          path: 'skills',
+          name: 'adminSkills',
+          component: () => import('../views/admin/AdminSkills.vue'),
+        },
+        {
+          path: 'departments',
+          name: 'adminDepartments',
+          component: () => import('../views/admin/AdminDepartments.vue'),
         },
       ],
     },

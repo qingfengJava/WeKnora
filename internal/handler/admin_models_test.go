@@ -156,10 +156,9 @@ func TestModelOpenToggleLifecycle(t *testing.T) {
 		}
 	}
 
-	// Editing a CLOSED builtin model still works (admin merge path).
+	// Editing a CLOSED builtin model still works (admin merge path); reason is optional.
 	b, _ := json.Marshal(map[string]interface{}{
-		"model":  map[string]interface{}{"name": "closed-renamed", "type": "KnowledgeQA", "source": "remote"},
-		"reason": "改名",
+		"model": map[string]interface{}{"name": "closed-renamed", "type": "KnowledgeQA", "source": "remote"},
 	})
 	rq := httptest.NewRequest(http.MethodPut, "/system/admin/models/m-closed", bytes.NewReader(b))
 	rq.Header.Set("Content-Type", "application/json")
@@ -174,10 +173,9 @@ func TestModelOpenToggleLifecycle(t *testing.T) {
 		t.Fatalf("edit must not re-open or clobber switch: %+v", m)
 	}
 
-	// Create forces builtin + builtin tenant + open.
+	// Create forces builtin + builtin tenant + open; reason is optional.
 	b, _ = json.Marshal(map[string]interface{}{
-		"model":  map[string]interface{}{"name": "new-platform", "type": "KnowledgeQA", "source": "remote"},
-		"reason": "接入",
+		"model": map[string]interface{}{"name": "new-platform", "type": "KnowledgeQA", "source": "remote"},
 	})
 	rq = httptest.NewRequest(http.MethodPost, "/system/admin/models", bytes.NewReader(b))
 	rq.Header.Set("Content-Type", "application/json")

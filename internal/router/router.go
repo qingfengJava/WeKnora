@@ -70,6 +70,7 @@ type RouterParams struct {
 	SystemHandler                *handler.SystemHandler
 	AdminConsoleHandler          *handler.AdminConsoleHandler
 	PlatformAdminHandler         *handler.PlatformAdminHandler
+	GovernanceHandler            *handler.GovernanceHandler
 	FeishuAuthHandler            *handler.FeishuAuthHandler
 	PlatformRBACService          interfaces.PlatformRBACService
 	MCPServiceHandler            *handler.MCPServiceHandler
@@ -134,6 +135,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders: []string{
 			"Origin", "Content-Type", "Accept", "Authorization", "X-API-Key", "X-Request-ID", "X-Tenant-ID",
+			"X-Admin-Tenant-ID",
 			"X-Embed-Session", "X-External-User-ID", "X-External-User-Token", "X-WeKnora-Desktop-Token",
 			// Streamable HTTP MCP clients running in a browser send these on
 			// the /mcp/:endpoint_id surface.
@@ -265,6 +267,10 @@ func NewRouter(params RouterParams) *gin.Engine {
 		// apiKeyGroup helpers. Must be attached BEFORE the Register* calls
 		// so that sub-groups inherit it.
 		v1.Use(rbacGuards.apiKeyAuthorizer.Middleware())
+		// Platform admin console edits an agent through the same workspace APIs
+		// as the front office; this middleware scopes those requests to the
+		// agent's owning workspace when X-Admin-Tenant-ID is present.
+		v1.Use(middleware.AdminTenantScope(params.TenantService, params.PlatformRBACService))
 
 		RegisterAuthRoutes(v1, params.AuthHandler, rbacGuards, params.RedisClient, params.ResourceCleaner)
 		RegisterTenantRoutes(v1, params.TenantHandler, params.TenantMemberHandler, params.TenantInvitationHandler, params.AuditLogHandler, rbacGuards)
@@ -326,6 +332,9 @@ func NewRouter(params RouterParams) *gin.Engine {
 		// 飞书 SSO 与平台 RBAC 后台。前者是公开路由（无 JWT），后者按权限点守卫。
 		RegisterFeishuAuthRoutes(v1, params.FeishuAuthHandler)
 		RegisterPlatformAdminRoutes(v1, params.AdminConsoleHandler, params.PlatformAdminHandler, params.PlatformRBACService)
+		// S22-S27: platform skill catalog, workspace detail/artifacts, quality,
+		// evaluation, issues and policy changes (permission-guarded).
+		RegisterGovernanceRoutes(v1, params.GovernanceHandler, params.PlatformRBACService, rbacGuards)
 		RegisterMCPServiceRoutes(v1, params.MCPServiceHandler, params.MCPCredentialsHandler, params.MCPOAuthHandler, rbacGuards)
 		RegisterWebSearchRoutes(v1, params.WebSearchHandler, rbacGuards)
 		RegisterWebSearchProviderRoutes(v1, params.WebSearchProviderHandler, params.WebSearchCredentialsHandler, rbacGuards)

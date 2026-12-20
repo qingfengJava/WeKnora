@@ -38,108 +38,191 @@
       </div>
     </section>
 
-    <section class="admin-card">
-      <div class="admin-filter-bar">
-        <t-select
-          v-model="category"
-          :placeholder="$t('admin.kbGovAllCategories')"
-          clearable
-          style="width: 160px"
-          @change="reload"
-        >
-          <t-option value="enterprise" :label="$t('admin.kbGovCategoryEnterprise')" />
-          <t-option value="personal" :label="$t('admin.kbGovCategoryPersonal')" />
-          <t-option value="shared" :label="$t('admin.kbGovCategoryShared')" />
-        </t-select>
-        <t-select
-          v-model="departmentId"
-          :placeholder="$t('admin.kbGovAllDepartments')"
-          clearable
-          filterable
-          style="width: 220px"
-          @change="reload"
-        >
-          <t-option v-for="d in deptOrgs" :key="d.department_id" :value="d.department_id" :label="d.name" />
-        </t-select>
-        <t-select
-          v-model="tenantId"
-          :placeholder="$t('admin.allTenants')"
-          clearable
-          filterable
-          style="width: 200px"
-          @change="reload"
-        >
-          <t-option v-for="t in tenants" :key="t.id" :value="t.id" :label="t.name" />
-        </t-select>
-        <t-input
-          v-model="keyword"
-          :placeholder="$t('admin.keyword')"
-          clearable
-          style="width: 220px"
-          @enter="reload"
-          @clear="reload"
-        >
-          <template #prefix-icon><t-icon name="search" /></template>
-        </t-input>
-        <t-button theme="primary" :loading="loading" @click="reload">
-          <template #icon><t-icon name="refresh" /></template>
-          {{ $t('admin.refresh') }}
-        </t-button>
-      </div>
-
-      <t-table
-        class="admin-table"
-        :data="rows"
-        :columns="columns"
-        :loading="loading"
-        row-key="id"
-        hover
-        :empty="$t('admin.empty')"
-        size="medium"
+    <div class="admin-filter-bar">
+      <t-select
+        v-model="category"
+        :placeholder="$t('admin.kbGovAllCategories')"
+        clearable
+        style="width: 160px"
+        @change="reload"
       >
-        <template #category="{ row }">
-          <t-tag :theme="categoryTheme(row.category)" variant="light">{{ categoryLabel(row.category) }}</t-tag>
-        </template>
-        <template #departments="{ row }">
-          <div v-if="row.departments.length" class="kb-dept-tags">
-            <t-tag v-for="d in row.departments.slice(0, 3)" :key="d.share_id" theme="primary" variant="light-outline" size="small">
-              {{ d.name }}
-            </t-tag>
-            <t-tooltip v-if="row.departments.length > 3" :content="restDeptNames(row)">
-              <t-tag theme="default" variant="light" size="small">{{ $t('admin.kbGovMoreDepts', { n: row.departments.length - 3 }) }}</t-tag>
-            </t-tooltip>
-          </div>
-          <span v-else class="admin-muted">-</span>
-        </template>
-        <template #usage="{ row }">{{ row.usage_30d.reference_count }}</template>
-        <template #updated_at="{ row }">{{ formatAdminTime(row.updated_at) }}</template>
-        <template #actions="{ row }">
-          <div class="kb-actions">
-            <t-button size="small" variant="text" theme="primary" @click="openDetail(row)">
-              {{ $t('admin.detail') }}
-            </t-button>
-            <template v-if="canGovern && row.category === 'enterprise'">
-              <t-button size="small" variant="text" theme="primary" @click="openGrant(row)">
-                {{ $t('admin.kbGovGrant') }}
-              </t-button>
-              <t-button size="small" variant="text" theme="default" @click="enterMaintain(row)">
-                {{ $t('admin.kbGovMaintain') }}
-              </t-button>
-            </template>
-          </div>
-        </template>
-      </t-table>
+        <t-option value="enterprise" :label="$t('admin.kbGovCategoryEnterprise')" />
+        <t-option value="personal" :label="$t('admin.kbGovCategoryPersonal')" />
+        <t-option value="shared" :label="$t('admin.kbGovCategoryShared')" />
+      </t-select>
+      <t-select
+        v-model="departmentId"
+        :placeholder="$t('admin.kbGovAllDepartments')"
+        clearable
+        filterable
+        style="width: 200px"
+        @change="reload"
+      >
+        <t-option v-for="d in deptOrgs" :key="d.department_id" :value="d.department_id" :label="d.name" />
+      </t-select>
+      <t-select
+        v-model="tenantId"
+        :placeholder="$t('admin.allTenants')"
+        clearable
+        filterable
+        style="width: 180px"
+        @change="reload"
+      >
+        <t-option v-for="t in tenants" :key="t.id" :value="t.id" :label="t.name" />
+      </t-select>
+      <t-input
+        v-model="keyword"
+        :placeholder="$t('admin.keyword')"
+        clearable
+        style="width: 220px"
+        @enter="reload"
+        @clear="reload"
+      >
+        <template #prefix-icon><t-icon name="search" /></template>
+      </t-input>
+      <t-button theme="primary" :loading="loading" @click="reload">
+        <template #icon><t-icon name="refresh" /></template>
+        {{ $t('admin.refresh') }}
+      </t-button>
+    </div>
 
-      <div class="admin-pagination">
-        <t-pagination
-          v-model="page"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-size-options="[20, 50, 100]"
-          @change="load"
+    <div v-if="loading && !rows.length" class="admin-card-grid">
+      <div v-for="n in 6" :key="'kb-sk-' + n" class="admin-entity-card is-skeleton">
+        <div class="admin-entity-card__skeleton-head">
+          <t-skeleton
+            animation="gradient"
+            :row-col="[[{ width: '36px', height: '36px', type: 'rect' }, { width: '56%', height: '18px' }]]"
+          />
+        </div>
+        <t-skeleton
+          animation="gradient"
+          :row-col="[{ width: '100%', height: '14px' }, { width: '74%', height: '14px' }]"
         />
       </div>
-    </section>
+    </div>
+
+    <div v-else-if="!rows.length" class="admin-empty-state">
+      <span class="admin-empty-state__icon"><t-icon name="book" size="24px" /></span>
+      <p class="admin-empty-state__title">{{ $t('admin.empty') }}</p>
+      <p class="admin-empty-state__desc">{{ $t('admin.kbGovSubtitle') }}</p>
+      <div v-if="keyword || category || departmentId || tenantId" class="admin-empty-state__actions">
+        <t-button variant="outline" @click="resetFilters">{{ $t('admin.resetFilters') }}</t-button>
+      </div>
+    </div>
+
+    <div v-else class="admin-card-grid">
+      <article
+        v-for="row in rows"
+        :key="row.id"
+        class="admin-entity-card admin-entity-card--clickable"
+        tabindex="0"
+        role="button"
+        @click="openDetail(row)"
+        @keydown.enter.prevent="openDetail(row)"
+      >
+        <div class="admin-entity-card__head">
+          <span
+            class="admin-entity-card__avatar"
+            :class="row.type === 'faq' ? 'is-gold' : row.type === 'wiki' ? 'is-neutral' : ''"
+            aria-hidden="true"
+          >
+            <t-icon :name="row.type === 'faq' ? 'chat-bubble-help' : row.type === 'wiki' ? 'book' : 'folder'" size="18px" />
+          </span>
+          <div class="admin-entity-card__heading">
+            <div class="admin-entity-card__title-row">
+              <h3 class="admin-entity-card__title" :title="row.name">{{ row.name }}</h3>
+              <t-tag :theme="categoryTheme(row.category)" variant="light" size="small">
+                {{ categoryLabel(row.category) }}
+              </t-tag>
+            </div>
+            <div class="admin-entity-card__meta">
+              <span>{{ row.tenant_name || '-' }}</span>
+              <span class="admin-entity-card__meta-sep">·</span>
+              <span>{{ row.creator_name || '-' }}</span>
+            </div>
+          </div>
+          <t-popup trigger="click" placement="bottom-right" destroy-on-close @click.stop>
+            <button type="button" class="admin-entity-card__menu" :aria-label="$t('admin.moreActions')" @click.stop>
+              <t-icon name="ellipsis" size="16px" />
+            </button>
+            <template #content>
+              <div class="admin-menu-list" @click.stop>
+                <button type="button" class="admin-menu-item" @click.stop="openDetail(row)">
+                  <t-icon name="browse" size="14px" />
+                  {{ $t('admin.detail') }}
+                </button>
+                <button
+                  v-if="canGovern && row.category === 'enterprise'"
+                  type="button"
+                  class="admin-menu-item"
+                  @click.stop="openGrant(row)"
+                >
+                  <t-icon name="usergroup-add" size="14px" />
+                  {{ $t('admin.kbGovGrant') }}
+                </button>
+                <button
+                  v-if="canGovern && row.category === 'enterprise'"
+                  type="button"
+                  class="admin-menu-item"
+                  @click.stop="enterMaintain(row)"
+                >
+                  <t-icon name="setting" size="14px" />
+                  {{ $t('admin.kbGovMaintain') }}
+                </button>
+              </div>
+            </template>
+          </t-popup>
+        </div>
+
+        <p class="admin-entity-card__desc" :class="{ 'is-empty': !row.description }">
+          {{ row.description || $t('admin.noDescription') }}
+        </p>
+
+        <div v-if="row.departments.length" class="admin-entity-card__section">
+          <t-tag
+            v-for="d in row.departments.slice(0, 2)"
+            :key="d.share_id"
+            theme="primary"
+            variant="light"
+            size="small"
+          >
+            {{ d.name }}
+          </t-tag>
+          <t-tooltip v-if="row.departments.length > 2" :content="restDeptNames(row)">
+            <t-tag theme="default" variant="light" size="small">
+              {{ $t('admin.kbGovMoreDepts', { n: row.departments.length - 2 }) }}
+            </t-tag>
+          </t-tooltip>
+        </div>
+
+        <div class="admin-entity-card__footer">
+          <div class="admin-entity-card__stats">
+            <span class="admin-entity-card__stat">
+              <t-icon name="file" size="14px" />
+              {{ $t('admin.docs') }} <strong>{{ row.knowledge_count }}</strong>
+            </span>
+            <span class="admin-entity-card__stat">
+              <t-icon name="app" size="14px" />
+              {{ $t('admin.kbGovAgentCount') }} <strong>{{ row.agent_count }}</strong>
+            </span>
+            <span class="admin-entity-card__stat">
+              <t-icon name="chart-bar" size="14px" />
+              {{ $t('admin.kbGovRefs30d') }} <strong>{{ row.usage_30d.reference_count }}</strong>
+            </span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div v-if="total > pageSize" class="admin-pagination">
+      <t-pagination
+        v-model="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-size-options="[12, 24, 48]"
+        @change="load"
+      />
+    </div>
 
     <t-drawer
       v-model:visible="detailVisible"
@@ -326,7 +409,7 @@ const submitting = ref(false)
 const rows = ref<AdminKBGovernanceItem[]>([])
 const total = ref(0)
 const page = ref(1)
-const pageSize = ref(20)
+const pageSize = ref(12)
 const summary = ref<AdminKBGovernanceSummary>({
   enterprise_count: 0,
   personal_count: 0,
@@ -348,18 +431,13 @@ const detail = ref<AdminKBDetail | null>(null)
 const grantDialog = reactive({ visible: false, kbId: '', kbName: '', organizationId: '', permission: 'viewer' as 'viewer' | 'editor', reason: '' })
 const revokeDialog = reactive({ visible: false, shareId: '', name: '', reason: '' })
 
-const columns = computed(() => [
-  { colKey: 'name', title: t('admin.name'), ellipsis: true, align: 'center' as const },
-  { colKey: 'category', title: t('admin.kbGovCategoryLabel'), width: 100, align: 'center' as const },
-  { colKey: 'tenant_name', title: t('admin.tenant'), width: 150, ellipsis: true, align: 'center' as const },
-  { colKey: 'creator_name', title: t('admin.creator'), width: 120, align: 'center' as const },
-  { colKey: 'departments', title: t('admin.kbGovDepartments'), width: 200, align: 'center' as const },
-  { colKey: 'agent_count', title: t('admin.kbGovAgentCount'), width: 110, align: 'center' as const },
-  { colKey: 'knowledge_count', title: t('admin.docs'), width: 90, align: 'center' as const },
-  { colKey: 'usage', title: t('admin.kbGovRefs'), width: 100, align: 'center' as const },
-  { colKey: 'updated_at', title: t('admin.updatedAt'), width: 170, align: 'center' as const },
-  { colKey: 'actions', title: t('admin.actions'), width: 210, align: 'center' as const, fixed: 'right' as const },
-])
+function resetFilters() {
+  category.value = undefined
+  departmentId.value = undefined
+  tenantId.value = undefined
+  keyword.value = ''
+  reload()
+}
 
 const grantTargetDept = computed(() => deptOrgs.value.find((d) => d.organization_id === grantDialog.organizationId))
 
@@ -615,7 +693,7 @@ onMounted(async () => {
 .kb-trend-legend__swatch {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--app-radius-xs);
   display: inline-block;
 }
 

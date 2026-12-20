@@ -106,6 +106,8 @@ definitions:
     properties:
       agent_mode:
         type: string
+      avatar:
+        type: string
       category:
         type: string
       created_at:
@@ -118,6 +120,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag'
         type: array
+      description:
+        type: string
       id:
         type: string
       is_builtin:
@@ -278,6 +282,35 @@ definitions:
       session_count:
         type: integer
     type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminEfficiency:
+    properties:
+      days:
+        type: integer
+      definitions:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyDefinition'
+        type: array
+      departments:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyDepartment'
+        type: array
+      messages:
+        type: integer
+      messages_per_session:
+        type: number
+      replies_per_k_tokens:
+        type: number
+      sessions:
+        type: integer
+      tokens:
+        type: integer
+      tokens_per_session:
+        type: number
+      trend:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.EfficiencyPoint'
+        type: array
+    type: object
   github_com_Tencent_WeKnora_internal_application_service.AdminIndirectExposure:
     properties:
       agent_id:
@@ -341,6 +374,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag'
         type: array
+      description:
+        type: string
       id:
         type: string
       knowledge_count:
@@ -386,10 +421,19 @@ definitions:
       shared_count:
         type: integer
     type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminModelCredentialMeta:
+    properties:
+      configured:
+        type: boolean
+    type: object
   github_com_Tencent_WeKnora_internal_application_service.AdminModelItem:
     properties:
       created_at:
         type: string
+      credentials:
+        additionalProperties:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminModelCredentialMeta'
+        type: object
       description:
         type: string
       display_name:
@@ -402,6 +446,8 @@ definitions:
         type: string
       name:
         type: string
+      parameters:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.ModelParameters'
       platform_enabled:
         type: boolean
       source:
@@ -413,6 +459,8 @@ definitions:
       tenant_name:
         type: string
       type:
+        type: string
+      updated_at:
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_application_service.AdminModelsInventory:
@@ -504,6 +552,86 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminSkillAgentRef:
+    properties:
+      agent_id:
+        type: string
+      agent_name:
+        type: string
+      missing:
+        type: boolean
+      tenant_id:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceItem:
+    properties:
+      agent_count:
+        type: integer
+      agent_refs:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillAgentRef'
+        type: array
+      catalog_id:
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      departments:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminDeptGrantTag'
+        type: array
+      description:
+        type: string
+      enabled:
+        type: boolean
+      installed:
+        type: boolean
+      installed_count:
+        type: integer
+      missing:
+        type: boolean
+      missing_count:
+        type: integer
+      skill_name:
+        type: string
+      tenant_id:
+        type: integer
+      tenant_name:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernancePage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceItem'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      summary:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceSummary'
+      total:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernanceSummary:
+    properties:
+      agent_bound:
+        type: integer
+      catalog_count:
+        type: integer
+      installed_count:
+        type: integer
+      missing_count:
+        type: integer
+      tenant_count:
+        type: integer
     type: object
   github_com_Tencent_WeKnora_internal_application_service.CatalogProviderView:
     properties:
@@ -710,6 +838,45 @@ definitions:
       requested:
         type: integer
       started:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.EfficiencyDefinition:
+    properties:
+      formula:
+        type: string
+      key:
+        type: string
+      name:
+        type: string
+      refresh:
+        type: string
+      source:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.EfficiencyDepartment:
+    properties:
+      department_id:
+        type: string
+      messages:
+        type: integer
+      name:
+        type: string
+      sessions:
+        type: integer
+      tokens:
+        type: integer
+      tokens_per_session:
+        type: number
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.EfficiencyPoint:
+    properties:
+      date:
+        type: string
+      messages:
+        type: integer
+      sessions:
+        type: integer
+      tokens:
         type: integer
     type: object
   github_com_Tencent_WeKnora_internal_application_service.EnvVarView:
@@ -1374,9 +1541,18 @@ definitions:
       name:
         type: string
         x-agent: true
+      origin:
+        description: |-
+          Origin distinguishes platform-published models (platform, read-only for
+          workspaces) from workspace-defined custom models (workspace) (S23).
+        type: string
+        x-agent: true
       parameters:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.ModelParametersDTO'
+        x-agent: true
+      platform_enabled:
+        type: boolean
         x-agent: true
       source:
         allOf:
@@ -2308,6 +2484,19 @@ definitions:
     - usage.backfilled
     - kb.dept_granted
     - agent.dept_granted
+    - skill.dept_granted
+    - skill.dept_revoked
+    - skill.toggled
+    - skill.agent_bound
+    - skill.agent_unbound
+    - agent.kb_bound
+    - agent.kb_unbound
+    - skill_catalog.published
+    - skill_catalog.unpublished
+    - skill_catalog.updated
+    - skill_catalog.adopted
+    - quality.issue_created
+    - quality.issue_updated
     type: string
     x-enum-varnames:
     - AuditActionMemorySubjectsListed
@@ -2409,6 +2598,19 @@ definitions:
     - AuditActionUsageBackfilled
     - AuditActionKBDeptGranted
     - AuditActionAgentDeptGranted
+    - AuditActionSkillDeptGranted
+    - AuditActionSkillDeptRevoked
+    - AuditActionSkillToggled
+    - AuditActionSkillAgentBound
+    - AuditActionSkillAgentUnbound
+    - AuditActionAgentKBBound
+    - AuditActionAgentKBUnbound
+    - AuditActionSkillCatalogPublished
+    - AuditActionSkillCatalogUnpublished
+    - AuditActionSkillCatalogUpdated
+    - AuditActionSkillCatalogAdopted
+    - AuditActionQualityIssueCreated
+    - AuditActionQualityIssueUpdated
   github_com_Tencent_WeKnora_internal_types.AuditLog:
     properties:
       action:
@@ -9566,9 +9768,9 @@ definitions:
         type: integer
       is_secret:
         description: |-
-          IsSecret reserves UI affordances for P3 (mask + reveal-with-confirm).
-          In P1 every row is is_secret=false; service Update accepts the
-          column but does not yet enforce special handling.
+          IsSecret marks a value that is encrypted at rest (value holds an
+          enc:v1 ciphertext JSON string) and masked in management API
+          responses by the service layer.
         type: boolean
       key:
         type: string
@@ -14754,6 +14956,13 @@ definitions:
     - organization_id
     - reason
     type: object
+  internal_handler.adminAgentResetRequest:
+    properties:
+      reason:
+        type: string
+    required:
+    - reason
+    type: object
   internal_handler.adminCategoryRequest:
     properties:
       category:
@@ -14824,8 +15033,6 @@ definitions:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.Model'
       reason:
         type: string
-    required:
-    - reason
     type: object
   internal_handler.adminQuotaRequest:
     properties:
@@ -15755,6 +15962,57 @@ info:
   title: WeKnora API
   version: "1.0"
 paths:
+  /admin/agents/{id}/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Owning workspace (composite key)
+        in: query
+        name: tenant_id
+        required: true
+        type: integer
+      - description: Reset reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.adminAgentResetRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Reset a workspace built-in agent to platform defaults (reason required)
+      tags:
+      - Admin Console
+  /admin/agents/kb-binding:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Bind/unbind a knowledge base on an agent (config.knowledge_bases)
+      tags:
+      - Admin Console
   /admin/memory/subjects:
     get:
       description: 仅允许 JWT 登录的租户管理员或所有者访问；返回主体 UUID、开关、分类计数与最近活动时间，不返回记忆正文
@@ -16012,6 +16270,114 @@ paths:
       summary: 更新指定主体的记忆设置
       tags:
       - 记忆管理
+  /admin/overview/efficiency:
+    get:
+      parameters:
+      - description: Lookback window (1-90, default 30)
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminEfficiency'
+      security:
+      - Bearer: []
+      summary: Overview efficiency KPIs (token efficiency, trend, department breakdown)
+      tags:
+      - Admin Console
+  /admin/skills:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.AdminSkillGovernancePage'
+      security:
+      - Bearer: []
+      summary: 'Skill governance list: catalog, installs, agent usage, department
+        grants'
+      tags:
+      - Admin Console
+  /admin/skills/agent-binding:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Bind/unbind a skill on an agent (config.selected_skills)
+      tags:
+      - Admin Console
+  /admin/skills/dept-share:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Share a workspace skill with a department org
+      tags:
+      - Admin Console
+  /admin/skills/shares/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Share ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Revoke one skill department share
+      tags:
+      - Admin Console
+  /admin/skills/toggle:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: Enable/disable a workspace skill install
+      tags:
+      - Admin Console
   /agent-chat/{session_id}:
     post:
       consumes:
@@ -30100,7 +30466,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: Model payload + reason
+      - description: Model payload (+ optional reason)
         in: body
         name: body
         required: true
@@ -30128,7 +30494,7 @@ paths:
         name: id
         required: true
         type: string
-      - description: Model payload + reason
+      - description: Model payload (+ optional reason)
         in: body
         name: body
         required: true

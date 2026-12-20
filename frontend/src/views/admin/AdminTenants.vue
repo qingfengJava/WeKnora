@@ -68,37 +68,55 @@
           </t-tag>
           <t-tag v-else theme="success" variant="light-outline">{{ $t('admin.tenantActive') }}</t-tag>
         </template>
-        <template #actions="{ row }">
-          <div v-if="canGovern" class="tenant-actions">
-            <t-button
-              v-if="row.category === 'enterprise'"
-              size="small"
-              variant="text"
-              theme="primary"
-              @click="openMaintainers(row)"
-            >
-              {{ $t('admin.spaceMaintainers') }}
-            </t-button>
-            <t-button size="small" variant="text" theme="primary" @click="openQuota(row)">
-              {{ $t('admin.tenantQuotaEdit') }}
-            </t-button>
-            <t-button size="small" variant="text" @click="openCategory(row)">
-              {{ $t('admin.spaceCategoryEdit') }}
-            </t-button>
-            <t-button
-              v-if="row.status === 'suspended'"
-              size="small"
-              variant="text"
-              theme="success"
-              @click="openStatus(row, false)"
-            >
-              {{ $t('admin.tenantResume') }}
-            </t-button>
-            <t-button v-else size="small" variant="text" theme="danger" @click="openStatus(row, true)">
-              {{ $t('admin.tenantSuspend') }}
-            </t-button>
-          </div>
+        <template #quality="{ row }">
+          <span v-if="row.quality && row.quality.retrieval_requests > 0">
+            {{ formatPercent(row.quality.hit_rate) }}
+          </span>
           <span v-else class="admin-muted">-</span>
+        </template>
+        <template #risk_flags="{ row }">
+          <div v-if="row.risk_flags && row.risk_flags.length" class="tenant-risk">
+            <t-tag v-for="flag in row.risk_flags" :key="flag" theme="warning" variant="light-outline" size="small">
+              {{ riskLabel(flag) }}
+            </t-tag>
+          </div>
+          <span v-else class="admin-muted">{{ $t('gov.workspace.riskNone') }}</span>
+        </template>
+        <template #actions="{ row }">
+          <div class="tenant-actions">
+            <t-button size="small" variant="text" theme="primary" @click="goDetail(row)">
+              {{ $t('gov.workspace.viewDetail') }}
+            </t-button>
+            <template v-if="canGovern">
+              <t-button
+                v-if="row.category === 'enterprise'"
+                size="small"
+                variant="text"
+                theme="primary"
+                @click="openMaintainers(row)"
+              >
+                {{ $t('admin.spaceMaintainers') }}
+              </t-button>
+              <t-button size="small" variant="text" theme="primary" @click="openQuota(row)">
+                {{ $t('admin.tenantQuotaEdit') }}
+              </t-button>
+              <t-button size="small" variant="text" @click="openCategory(row)">
+                {{ $t('admin.spaceCategoryEdit') }}
+              </t-button>
+              <t-button
+                v-if="row.status === 'suspended'"
+                size="small"
+                variant="text"
+                theme="success"
+                @click="openStatus(row, false)"
+              >
+                {{ $t('admin.tenantResume') }}
+              </t-button>
+              <t-button v-else size="small" variant="text" theme="danger" @click="openStatus(row, true)">
+                {{ $t('admin.tenantSuspend') }}
+              </t-button>
+            </template>
+          </div>
         </template>
       </t-table>
 
@@ -217,6 +235,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import {
   listAdminTenantUsage,
@@ -257,13 +276,40 @@ const categoryDialog = reactive({ visible: false, tenantId: 0, category: 'person
 const columns = computed(() => [
   { colKey: 'name', title: t('admin.tenant'), align: 'center' as const },
   { colKey: 'status', title: t('admin.status'), width: 100, align: 'center' as const },
-  { colKey: 'kb_count', title: t('admin.overviewKbs'), width: 110, align: 'center' as const },
-  { colKey: 'knowledge_count', title: t('admin.docs'), width: 110, align: 'center' as const },
-  { colKey: 'agent_count', title: t('admin.overviewAgents'), width: 110, align: 'center' as const },
-  { colKey: 'skill_count', title: t('admin.overviewSkills'), width: 100, align: 'center' as const },
-  { colKey: 'storage', title: `${t('admin.used')} / ${t('admin.quota')}`, width: 260, align: 'center' as const },
+  { colKey: 'member_count', title: t('gov.workspace.members'), width: 90, align: 'center' as const },
+  { colKey: 'kb_count', title: t('admin.overviewKbs'), width: 100, align: 'center' as const },
+  { colKey: 'knowledge_count', title: t('admin.docs'), width: 100, align: 'center' as const },
+  { colKey: 'agent_count', title: t('admin.overviewAgents'), width: 100, align: 'center' as const },
+  { colKey: 'skill_count', title: t('admin.overviewSkills'), width: 90, align: 'center' as const },
+  { colKey: 'custom_model_count', title: t('gov.workspace.customModels'), width: 110, align: 'center' as const },
+  { colKey: 'session_count', title: t('gov.workspace.sessions'), width: 100, align: 'center' as const },
+  { colKey: 'token_count', title: t('gov.workspace.tokens30d'), width: 120, align: 'center' as const },
+  { colKey: 'quality', title: t('gov.workspace.hitRate'), width: 110, align: 'center' as const },
+  { colKey: 'storage', title: `${t('admin.used')} / ${t('admin.quota')}`, width: 240, align: 'center' as const },
+  { colKey: 'risk_flags', title: t('gov.workspace.riskFlags'), width: 160, align: 'center' as const },
+  { colKey: 'last_active_at', title: t('gov.workspace.lastActive'), width: 170, align: 'center' as const },
   { colKey: 'actions', title: t('admin.actions'), width: 300, align: 'center' as const },
 ])
+
+function formatPercent(value: number | undefined): string {
+  if (value == null) return '-'
+  return `${(value * 100).toFixed(1)}%`
+}
+
+function riskLabel(flag: string): string {
+  const map: Record<string, string> = {
+    quota_high: t('gov.workspace.quotaHigh'),
+    low_hit_rate: t('gov.workspace.lowHitRate'),
+    high_downvote: t('gov.workspace.highDownvote'),
+  }
+  return map[flag] || flag
+}
+
+const router = useRouter()
+
+function goDetail(row: AdminTenantUsage) {
+  router.push(`/admin/tenants/${row.tenant_id}`)
+}
 
 function quotaPercent(row: AdminTenantUsage) {
   if (!row.storage_quota) return 0
@@ -465,6 +511,14 @@ onMounted(async () => {
 .tenant-storage__percent.is-danger {
   color: var(--wk-error);
   font-weight: 600;
+}
+
+.tenant-risk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .tenant-actions {

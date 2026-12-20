@@ -24,6 +24,51 @@
     </div>
 
     <template v-else>
+      <!-- 平台开放技能目录：只读展示，空间只能添加到本空间后再安装 -->
+      <section v-if="platformSkills.length > 0" class="skill-platform">
+        <div class="skill-group-head">
+          <h3 class="skill-group-title">{{ $t('gov.skill.platformCatalog') }}</h3>
+          <p class="skill-group-hint">{{ $t('gov.skill.platformHint') }}</p>
+        </div>
+        <div class="skill-list">
+          <article v-for="item in platformSkills" :key="item.id" class="skill-card skill-card--platform">
+            <div class="skill-card__main">
+              <div class="skill-card__body">
+                <div class="skill-card__header">
+                  <div class="skill-card__badge" :style="skillBadgeStyle(item.name)" aria-hidden="true">
+                    {{ skillInitial(item.name) }}
+                  </div>
+                  <div class="skill-card__heading">
+                    <h3 class="skill-card__title" :title="item.name">{{ item.name }}</h3>
+                    <span v-if="item.version" class="skill-card__type">{{ item.version }}</span>
+                  </div>
+                  <t-tag theme="primary" variant="light-outline" size="small">
+                    {{ $t('gov.common.platformProvided') }}
+                  </t-tag>
+                </div>
+                <p v-if="item.description" class="skill-card__desc" :title="item.description">
+                  {{ compactText(item.description) }}
+                </p>
+                <div class="skill-card__installs">
+                  <t-button v-if="item.adopted" size="small" variant="outline" theme="default" disabled>
+                    {{ $t('gov.skill.adopted') }}
+                  </t-button>
+                  <t-button v-else size="small" variant="outline" theme="primary" :loading="adoptingId === item.id"
+                    @click="adoptPlatform(item)">
+                    <template #icon><t-icon name="add" size="14px" /></template>
+                    {{ $t('gov.skill.adopt') }}
+                  </t-button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div v-if="platformSkills.length > 0 || catalog.length > 0" class="skill-group-head skill-group-head--space">
+        <h3 class="skill-group-title">{{ $t('gov.skill.workspaceCatalog') }}</h3>
+      </div>
+
       <Teleport to="#toolbox-toolbar" defer>
         <t-input v-if="catalog.length > 0" v-model="query" class="list-search" :placeholder="$t('menu.search')"
           :aria-label="$t('menu.search')" clearable>
@@ -398,6 +443,11 @@ import { matchesResourceQuery } from '@/utils/resourceListSearch'
 import { SKILL_ICON } from '@/types/mention'
 import { useUIStore } from '@/stores/ui'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
+import {
+  adoptPlatformSkill,
+  listSpacePlatformSkills,
+  type GovPlatformSkill,
+} from '@/api/gov'
 import { MAX_SKILL_BUNDLE_SIZE_BYTES, MAX_SKILL_BUNDLE_SIZE_MB } from '@/utils'
 import {
   deleteSkillCatalog,
@@ -451,6 +501,8 @@ const records = ref<SandboxConfigRecord[]>([])
 const scriptsDisabled = ref(false)
 const policySaving = ref(false)
 const catalog = ref<SkillCatalogItem[]>([])
+const platformSkills = ref<GovPlatformSkill[]>([])
+const adoptingId = ref('')
 const query = ref('')
 const filteredCatalog = computed(() => catalog.value.filter((item) => matchesResourceQuery(item, query.value)))
 const focusedCatalogId = ref('')
@@ -1283,12 +1335,35 @@ async function loadCatalog(silent = false) {
   }
 }
 
+async function loadPlatformSkills() {
+  try {
+    platformSkills.value = (await listSpacePlatformSkills()) || []
+  } catch {
+    platformSkills.value = []
+  }
+}
+
+async function adoptPlatform(item: GovPlatformSkill) {
+  if (adoptingId.value) return
+  adoptingId.value = item.id
+  try {
+    await adoptPlatformSkill(item.id)
+    MessagePlugin.success(t('gov.skill.adoptSuccess'))
+    await Promise.all([loadPlatformSkills(), loadCatalog(true)])
+    emit('count', catalog.value.length)
+  } catch (e: any) {
+    MessagePlugin.error(e?.message || t('settings.skills.loadFailed'))
+  } finally {
+    adoptingId.value = ''
+  }
+}
+
 async function load() {
   loading.value = true
   try {
     await deploymentCapabilities.ensureLoaded()
     // Lite lists no configs but still reports the workspace script policy.
-    const [configRes] = await Promise.all([listSandboxConfigs(), loadCatalog()])
+    const [configRes] = await Promise.all([listSandboxConfigs(), loadCatalog(), loadPlatformSkills()])
     records.value = hostOnly.value ? [] : configRes?.data || []
     scriptsDisabled.value = configRes?.workspace_scripts_disabled === true
   } catch (e: any) {
@@ -1464,6 +1539,36 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   gap: 8px;
+}
+
+.skill-platform {
+  margin-bottom: 20px;
+}
+
+.skill-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.skill-group-head--space {
+  margin-top: 4px;
+}
+
+.skill-group-title {
+  margin: 0;
+  font-size: var(--app-text-base);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--td-text-color-primary);
+}
+
+.skill-group-hint {
+  margin: 0;
+  font-size: var(--app-text-sm);
+  line-height: 1.5;
+  color: var(--td-text-color-secondary);
 }
 
 .skill-list {

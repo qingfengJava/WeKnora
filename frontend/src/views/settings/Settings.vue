@@ -198,6 +198,16 @@
           <TenantMembers />
         </div>
 
+        <!-- 检索配置（S23 纳入空间运行策略，受平台锁定约束） -->
+        <div v-if="currentSection === 'retrieval'" class="section">
+          <RetrievalSettings />
+        </div>
+
+        <!-- 平台服务（只读：向量库/存储/解析引擎/Ollama/WeKnora Cloud 由平台统一提供） -->
+        <div v-if="currentSection === 'platform-services'" class="section">
+          <PlatformServices />
+        </div>
+
         <!-- 发布集成 -->
         <div v-if="isIntegrationSection(currentSection)" class="section">
           <IntegrationSettingsSection :tab="integrationTabFromSection(currentSection)" />
@@ -225,6 +235,8 @@ import TenantInfo from './TenantInfo.vue'
 import UserProfile from './UserProfile.vue'
 import GeneralSettings from './GeneralSettings.vue'
 import ModelSettings from './ModelSettings.vue'
+import RetrievalSettings from './RetrievalSettings.vue'
+import PlatformServices from './PlatformServices.vue'
 import ModelCatalog from '../system/ModelCatalog.vue'
 import OllamaSettings from './OllamaSettings.vue'
 import WebSearchSettings from './WebSearchSettings.vue'
@@ -273,6 +285,7 @@ const uiStore = useUIStore()
 const authStore = useAuthStore()
 const deploymentCapabilities = useDeploymentCapabilitiesStore()
 const { t, te } = useI18n()
+
 const hostSkills = computed(() => hostSkillsOnly(
   deploymentCapabilities.isSupported('settings.sandbox.remote'),
   deploymentCapabilities.isSupported('settings.sandbox.host'),
@@ -338,6 +351,9 @@ const isSectionSupported = (key: string): boolean => {
       INTEGRATION_TAB_CAPABILITY[integrationTabFromSection(key)],
     )
   }
+  if (key === 'retrieval' || key === 'platform-services') {
+    return true
+  }
   if (key === 'skills' || key === 'envvars') {
     return skillSettingsSupported(deploymentCapabilities.capabilities)
   }
@@ -371,32 +387,28 @@ const navItems = computed(() => {
     emoji: item.icon.type === 'emoji' ? item.icon.value : undefined,
     label: t(`integrations.tabs.${item.key}`),
   }))
+  // S23: three-layer IA. The front office only mounts workspace-owned and
+  // policy-locked sections plus a read-only platform services page. Legacy
+  // infrastructure/system sections keep their render branches for deep links
+  // but are no longer listed here (platform administration lives in /admin).
   const all: NavItem[] = [
     { key: 'general', icon: 'setting', label: t('general.title') },
-    { key: 'ollama', icon: 'server', label: 'Ollama' },
-    { key: 'weknoracloud', icon: '', label: 'WeKnora Cloud' },
-    { key: 'models', icon: 'control-platform', label: t('settings.modelManagement') },
-    { key: 'websearch', icon: 'search', label: t('settings.webSearchConfig') },
-    { key: 'chathistory', icon: 'chat', label: t('chatHistorySettings.title') },
-    { key: 'defaults', icon: 'setting-1', label: t('defaultSettings.title') },
-    { key: 'memory', icon: 'bulletpoint', label: t('memoryWorkspaceSettings.title') },
-    { key: 'vectorstore', icon: 'data-base', label: t('settings.vectorStoreEngine') },
-    { key: 'parser', icon: 'file-search', label: t('settings.parserEngine') },
-    { key: 'storage', icon: 'cloud', label: t('settings.storageEngine') },
-    { key: 'sandbox', icon: 'code', label: t('settings.sandbox.title') },
-    { key: 'system', icon: 'info-circle', label: t('settings.versionInfo') },
-    { key: 'system-global', icon: 'server', label: t('settings.system') },
-    { key: 'model-catalog', icon: 'control-platform', label: t('modelCatalog.title') },
-    { key: 'runtime-queues', icon: 'queue', label: t('settings.taskQueue') },
-    { key: 'platform-api-keys', icon: 'secured', label: t('platformApiKeys.title') },
-    { key: 'system-audit-log', icon: 'history', label: t('system.globalSettings.audit.tabLabel') },
     { key: 'userprofile', icon: 'user', label: t('userProfile.title') },
     { key: 'mymemory', icon: 'bookmark', label: t('memorySettings.title') },
     { key: 'assistant', icon: 'assistant', label: t('assistantSettings.title') },
     { key: 'envvars', icon: 'key', label: envNavLabel() },
-    { key: 'credentialvault', icon: 'lock-on', label: t('credentialVault.title') },
     { key: 'tenant', icon: 'user-circle', label: t('settings.tenantInfo') },
     { key: 'members', icon: 'usergroup', label: t('tenantMember.title') },
+    { key: 'models', icon: 'control-platform', label: t('settings.modelManagement') },
+    { key: 'websearch', icon: 'search', label: t('settings.webSearchConfig') },
+    { key: 'defaults', icon: 'setting-1', label: t('defaultSettings.title') },
+    { key: 'retrieval', icon: 'search', label: t('gov.nav.retrieval') },
+    { key: 'chathistory', icon: 'chat', label: t('chatHistorySettings.title') },
+    { key: 'memory', icon: 'bulletpoint', label: t('memoryWorkspaceSettings.title') },
+    { key: 'sandbox', icon: 'code', label: t('settings.sandbox.title') },
+    { key: 'credentialvault', icon: 'lock-on', label: t('credentialVault.title') },
+    { key: 'platform-services', icon: 'server', label: t('gov.nav.platformServices') },
+    { key: 'system', icon: 'info-circle', label: t('settings.versionInfo') },
     ...integrationItems,
   ]
   // currentTenantRole 为空表示「membership 还没加载」—— 比起渲染整套
@@ -411,25 +423,30 @@ const navItems = computed(() => {
 const navGroups = computed<NavGroup[]>(() => {
   const itemMap = new Map(navItems.value.map((item) => [item.key, item]))
   const pickItems = (keys: string[]) => keys.map((key) => itemMap.get(key)).filter(Boolean) as NavItem[]
-  // 分组：账户 → 空间 → 模型 → 发布集成 → 数据与扩展 → 系统管理 → 平台
-  // 关键调整：把个人偏好(general)和用户信息收进「账户」；
-  // 把空间内功能开关(chathistory)从「平台」挪到「空间」；
-  // 把检索引擎和外部集成合并为「数据与扩展」，避免两个 2~3 项的窄分组。
+  // S23: personal / workspace / workspace capabilities / runtime policies /
+  // integrations / read-only platform services. Space-owned sections stay
+  // editable (subject to platform locks); infrastructure and system admin
+  // sections are no longer exposed here.
   return [
     {
       key: 'account',
-      label: t('settings.navGroups.account'),
-      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory', 'envvars', 'credentialvault']),
+      label: t('gov.nav.account'),
+      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory', 'envvars']),
     },
     {
       key: 'workspace',
-      label: t('settings.navGroups.workspace'),
-      items: pickItems(['tenant', 'members', 'defaults', 'chathistory', 'memory']),
+      label: t('gov.nav.workspace'),
+      items: pickItems(['tenant', 'members']),
     },
     {
-      key: 'models_runtime',
-      label: t('settings.navGroups.modelsRuntime'),
-      items: pickItems(['models', 'ollama', 'weknoracloud']),
+      key: 'capabilities',
+      label: t('gov.nav.capabilities'),
+      items: pickItems(['models', 'websearch']),
+    },
+    {
+      key: 'runtime',
+      label: t('gov.nav.runtime'),
+      items: pickItems(['defaults', 'retrieval', 'chathistory', 'memory', 'sandbox', 'credentialvault']),
     },
     {
       key: 'integrations',
@@ -437,25 +454,9 @@ const navGroups = computed<NavGroup[]>(() => {
       items: pickItems(INTEGRATION_PREVIEW_ITEMS.map((item) => integrationSectionKey(item.key))),
     },
     {
-      key: 'data_extensions',
-      label: t('settings.navGroups.dataExtensions'),
-      items: pickItems([
-        'vectorstore',
-        'parser',
-        'storage',
-        'sandbox',
-        'websearch',
-      ]),
-    },
-    {
-      key: 'system_administration',
-      label: t('settings.navGroups.systemAdministration'),
-      items: pickItems(['system-global', 'model-catalog', 'runtime-queues', 'platform-api-keys', 'system-audit-log']),
-    },
-    {
-      key: 'platform',
-      label: t('settings.navGroups.platform'),
-      items: pickItems(['system']),
+      key: 'platform_services',
+      label: t('gov.nav.platformServices'),
+      items: pickItems(['platform-services', 'system']),
     },
   ].filter((group) => group.items.length > 0)
 })

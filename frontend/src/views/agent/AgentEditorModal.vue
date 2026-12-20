@@ -2,8 +2,13 @@
   <SettingsModalShell :visible="visible"
     :title="editorMode === 'create' ? $t('agent.editor.createTitle') : $t('agent.editor.editTitle')"
     v-model="currentSection" :nav-groups="navGroups" :loading="editorInitializing" :z-index="1000"
+    :presentation="adminBanner ? 'drawer' : 'center'"
     nav-guide="agent-editor-sidebar" nav-item-guide-prefix="agent-editor-nav" @close="modalShell.requestClose">
     <div ref="contentWrapperRef" class="content-wrapper" :class="{ 'content-wrapper--prompts': currentSection === 'prompts' }">
+      <div v-if="adminBanner" class="admin-editor-banner" role="status">
+        <t-icon name="info-circle" class="admin-editor-banner__icon" />
+        <span>{{ adminBanner }}</span>
+      </div>
       <!-- 基础设置 -->
       <div v-show="currentSection === 'basic'" class="section">
         <div class="section-header">
@@ -46,7 +51,7 @@
               <p class="desc">{{ isPostCreateSession ? $t('agent.editor.postCreateHint.integrationDesc') : $t('integrations.agentEditor.desc') }}</p>
             </div>
             <div class="setting-control">
-              <div class="integration-inline">
+              <div v-if="!adminBanner" class="integration-inline">
                 <button type="button" class="integration-inline__stat integration-inline__link" @click="gotoIntegrations('im')">
                   <span>{{ $t('integrations.tabs.im') }} · {{ agentIMChannelCount }}</span>
                   <t-icon name="chevron-right" size="14px" />
@@ -56,6 +61,11 @@
                   <span>{{ $t('integrations.tabs.embed') }} · {{ agentEmbedChannelCount }}</span>
                   <t-icon name="chevron-right" size="14px" />
                 </button>
+              </div>
+              <div v-else class="integration-inline">
+                <span class="integration-inline__stat">{{ $t('integrations.tabs.im') }} · {{ agentIMChannelCount }}</span>
+                <span class="integration-inline__sep" aria-hidden="true">|</span>
+                <span class="integration-inline__stat">{{ $t('integrations.tabs.embed') }} · {{ agentEmbedChannelCount }}</span>
               </div>
             </div>
           </div>
@@ -821,7 +831,7 @@
                   </span>
                 </t-option>
               </t-select>
-              <a href="javascript:void(0)" class="go-settings-link"
+              <a v-if="!adminBanner" href="javascript:void(0)" class="go-settings-link"
                 @click.prevent="uiStore.openSettings('storage')">
                 {{ $t('agentEditor.imageUpload.goStorageSettings') }}
               </a>
@@ -1329,6 +1339,11 @@
           <p class="section-description">{{ hostOnly ? $t('agent.editor.hostSkillsConfigDesc') : $t('agent.editor.skillsConfigDesc') }}</p>
         </div>
 
+        <p v-if="adminBanner" class="admin-editor-skills-hint" role="note">
+          <span class="admin-editor-skills-hint__icon"><t-icon name="info-circle" size="14px" /></span>
+          <span>{{ $t('admin.agentGovSkillsHint') }}</span>
+        </p>
+
         <div class="settings-group">
           <div v-if="!hostOnly" class="setting-row">
             <div class="setting-info">
@@ -1360,7 +1375,7 @@
                 </t-option>
               </t-select>
               <p v-if="selectedSandboxSummary" class="sandbox-selected-meta">{{ selectedSandboxSummary }}</p>
-              <div class="sandbox-select-links">
+              <div v-if="!adminBanner" class="sandbox-select-links">
                 <a href="javascript:void(0)" class="go-settings-link"
                   @click.prevent="uiStore.openSettings('sandbox')">
                   {{ $t('agent.editor.goSandboxSettings') }}
@@ -1399,7 +1414,7 @@
               <p v-else-if="hasSandboxSelected && skillCatalog.length === 0" class="desc empty-hint">
                 <span>{{ $t('agent.editor.noSkillsAvailable') }}</span>
                 <a
-                  v-if="canInstallSkills"
+                  v-if="canInstallSkills && !adminBanner"
                   href="javascript:void(0)"
                   class="go-settings-link"
                   @click.prevent="openSkillSettings"
@@ -2004,6 +2019,10 @@ const props = defineProps<{
   // wired here yet (the modal has 3000+ lines of form inputs); instead
   // we just remove the only mutation surface — the footer button.
   readOnly?: boolean;
+  // 管理后台复用本编辑器时的提示横幅：说明归属空间、智能体来源与审计提示。
+  // 有值时表示当前处于平台管理员跨空间编辑/查看模式，关闭后台跳转入口并使用平台权限判断写操作。
+  adminBanner?: string | null;
+  adminCanWrite?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -2196,7 +2215,9 @@ const hasSandboxSelected = computed(() => !!skillTargetId.value);
 const canEnableSkills = computed(() =>
   hostOnly.value || hasSandboxSelected.value || namedSandboxConfigs().length === 1,
 );
-const canInstallSkills = computed(() => authStore.hasRole('admin'));
+const canInstallSkills = computed(() =>
+  props.adminBanner ? !!props.adminCanWrite : authStore.hasRole('admin'),
+);
 
 type CatalogSkillRow = SkillCatalogItem & {
   installed: boolean
@@ -2330,6 +2351,7 @@ function autoBindSoleSandbox() {
 }
 
 function openSkillSettings() {
+  if (props.adminBanner) return
   const configId = skillTargetId.value
   modalShell.requestClose(() => {
     void router.push(toolboxLocation('skills', configId || undefined))
@@ -3220,6 +3242,7 @@ async function loadAgentIntegrationCounts(agentId: string) {
 }
 
 function gotoIntegrations(tab: 'im' | 'embed') {
+  if (props.adminBanner) return;
   const agentId = editorAgent.value?.id;
   if (!agentId) return;
   handleClose();
@@ -4227,6 +4250,7 @@ const loadDependencies = async () => {
 
 // 跳转到模型管理页面添加模型
 const handleAddModel = (subSection: string) => {
+  if (props.adminBanner) return;
   uiStore.openSettings('models', subSection);
 };
 
@@ -5271,6 +5295,44 @@ const handleSave = async () => {
     background: var(--td-brand-color);
     flex-shrink: 0;
   }
+}
+
+.admin-editor-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-2);
+  margin-bottom: var(--app-space-4);
+  padding: var(--app-space-2) var(--app-space-3);
+  border-radius: var(--app-radius-sm);
+  background: var(--td-warning-color-light);
+  color: var(--td-text-color-primary);
+  font-size: var(--app-text-sm);
+  line-height: 1.5;
+}
+
+.admin-editor-banner__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--td-warning-color);
+}
+
+.admin-editor-skills-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-2);
+  margin: 0 0 var(--app-space-4);
+  padding: var(--app-space-2) var(--app-space-3);
+  border-radius: var(--app-radius-sm);
+  background: var(--wk-surface-sunken);
+  color: var(--wk-text-muted);
+  font-size: var(--app-text-sm);
+  line-height: 1.5;
+}
+
+.admin-editor-skills-hint__icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin-top: 2px;
 }
 
 .content-wrapper {

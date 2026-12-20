@@ -103,6 +103,10 @@ const (
 	// without satisfying the workspace role floor. Handlers/services on those
 	// routes must restrict such callers to platform built-in resources only.
 	SystemAdminBuiltinOnlyContextKey ContextKey = "SystemAdminBuiltinOnly"
+	// AdminTenantOverrideContextKey marks requests whose workspace scope was
+	// switched to another workspace by a platform administrator (X-Admin-Tenant-ID).
+	// Services use it to mark audit details with the platform-admin origin.
+	AdminTenantOverrideContextKey ContextKey = "AdminTenantOverride"
 	// BackgroundTaskContextKey marks a context whose model calls originate from
 	// an asynq background worker (document parse / summary / question / graph /
 	// multimodal enrichment) rather than a user-facing HTTP request. The chat

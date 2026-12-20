@@ -1,4 +1,4 @@
-import common from './ru-RU/common.ts'
+﻿import common from './ru-RU/common.ts'
 import auth from './ru-RU/auth.ts'
 import chat from './ru-RU/chat.ts'
 import agent from './ru-RU/agent.ts'
@@ -8,6 +8,7 @@ import model from './ru-RU/model.ts'
 import settings from './ru-RU/settings.ts'
 import system from './ru-RU/system.ts'
 import admin from './ru-RU/admin.ts'
+import gov from './ru-RU/gov.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...admin,
+  ...gov,
 }
